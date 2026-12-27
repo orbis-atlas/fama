@@ -12,7 +12,7 @@ if (-not $clave) { Remove-Item $Salida -ErrorAction Ignore; 'Sin YOUTUBE_API_KEY
 
 $paises = 'AR BR CL CO MX PE US CA ES FR DE IT GB NG ZA EG KE IN JP KR ID PH TR AU NZ'.Split(' ')
 $cab = @{ 'X-Goog-Api-Key' = $clave }          # en la cabecera, para que la clave no salga en direcciones ni errores
-$partes = 'part=snippet,statistics,contentDetails,status&fields=items(id,snippet(title,channelTitle,channelId,publishedAt,defaultAudioLanguage,defaultLanguage),statistics/viewCount,contentDetails/contentRating,status/embeddable)'
+$partes = 'part=snippet,statistics,contentDetails,status,player&maxHeight=800&maxWidth=800&fields=items(id,snippet(title,channelTitle,channelId,publishedAt,defaultAudioLanguage,defaultLanguage),statistics/viewCount,contentDetails/contentRating,status/embeddable,player(embedWidth,embedHeight))'
 
 function Pedir($ruta) { Invoke-RestMethod "$Base/$ruta" -Headers $cab -TimeoutSec 12 }
 function Motivo($e) { try { ($e.ErrorDetails.Message | ConvertFrom-Json).error.message } catch { $e.Exception.Message } }
@@ -23,7 +23,8 @@ function Anotar($nombre, $items) {
   $ids = foreach ($i in $items) {
     if (-not $i.id -or $i.status.embeddable -eq $false -or $i.contentDetails.contentRating.ytRating) { continue }
     $videos[$i.id] = [ordered]@{ titulo = $i.snippet.title; canal = $i.snippet.channelTitle; cid = $i.snippet.channelId
-      t = ([DateTimeOffset]$i.snippet.publishedAt).ToUnixTimeSeconds(); n = $i.statistics.viewCount ? [long]$i.statistics.viewCount : $null }
+      t = ([DateTimeOffset]$i.snippet.publishedAt).ToUnixTimeSeconds(); n = $i.statistics.viewCount ? [long]$i.statistics.viewCount : $null
+      corto = [int]$i.player.embedHeight -gt [int]$i.player.embedWidth }
     $i.id
   }
   if ($ids) { $listas[$nombre] = @($ids) }

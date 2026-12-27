@@ -99,15 +99,16 @@ function filtrar() {
 }
 
 function tarjeta(v, i, igual) {
-  const a = el('article', 'v' + (i === 0 && !igual ? ' gran' : ''));
+  const vert = v.corto && !igual;
+  const a = el('article', 'v' + (i === 0 && !igual ? ' gran' : '') + (vert ? ' vert' : ''));
   const foto = el('div', 'foto');
   if (/^https:\/\//.test(v.img)) { const im = el('img'); im.src = v.img; im.alt = ''; im.loading = i < 8 ? 'eager' : 'lazy'; im.onerror = () => im.remove();
-    if (i === 0 && !igual && v.red === 'youtube') {   // la grande pide más resolución; si no existe, YouTube manda una de 120 px
+    if ((vert || i === 0 && !igual) && v.red === 'youtube') {   // vertical o grande; si no existe, YouTube manda una de 120 px
       const normal = v.img, volver = () => { im.onload = null; im.onerror = () => im.remove(); im.src = normal; };
-      im.onload = () => { if (im.naturalWidth <= 120) volver(); }; im.onerror = volver; im.src = normal.replace('hqdefault', 'maxresdefault');
+      im.onload = () => { if (im.naturalWidth <= 120) volver(); }; im.onerror = volver; im.src = normal.replace('hqdefault', vert ? 'oardefault' : 'maxresdefault');
     }
     foto.append(im); }
-  a.dataset.s = v.sec; foto.append(el('span', 'marca-red', (F.sec && !['comentar', 'continentes'].includes(F.sec) ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
+  a.dataset.s = v.sec; foto.append(el('span', 'marca-red', (F.sec && !['comentar', 'continentes'].includes(F.sec) ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto && !vert ? ' vertical' : '')));
   const h = el('h3'), b = el('button', '', v.titulo); b.onclick = () => abrir(i); h.append(b);
   const cif = el('p', 'cif'); cif.append(el('b', '', v.n == null ? '' : corto.format(v.n)), v.n == null ? 'Visitas ocultas' : v.ritmo == null ? ` ${unidad(v)}` : ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
   if (v.mult >= 2) foto.append(el('span', 'alto', `${corto.format(v.mult)}× lo normal`));
@@ -118,17 +119,32 @@ function tarjeta(v, i, igual) {
 
 /* Listas de la API de YouTube: se muestran en su orden, sin puntuarlas ni mezclarlas con las demás. */
 let popu = null;
+const bandera = k => { const i = el('img', 'bandera'); i.src = `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3/${k.toLowerCase()}.svg`; i.alt = ''; i.width = 28; i.height = 21; i.onerror = () => i.remove(); return i; };
+const flecha = () => $('menu').querySelector('svg').cloneNode(true);
+function abrirPaises(si) { $('paises').hidden = !si; $('elegir')?.setAttribute('aria-expanded', si); }
 const nombrePop = k => k === 'mundo' ? 'Lo más visto en 48 h' : k === 'espanol' ? 'En español' : lugar(k);
 async function cargarPopulares() {
+  const previo = popu?.generado;
   try {
     const r = await fetch('data/populares.json', { cache: 'no-cache' }), d = r.ok ? await r.json() : null;
     popu = d && Date.now() / 1000 - d.generado < 93600 && Object.keys(d.listas).length ? d : null;
   } catch { popu = null; }
   [...$('secs').children].find(b => b.dataset.s === 'populares').hidden = !popu;
+  if (popu && popu.generado === previo) return;
   const ks = popu ? Object.keys(popu.listas) : [], fijas = ks.filter(k => k.length > 2);
-  $('popBot').replaceChildren(...[...fijas, ...ks.filter(k => !fijas.includes(k)).sort((a, b) => lugar(a).localeCompare(lugar(b), 'es'))].map(k => {
-    const b = el('button', '', nombrePop(k)); b.dataset.k = k; b.onclick = () => { F.pop = k; F.guard = ''; pintar(); }; return b;
-  }));
+  const boton = k => {
+    const b = el('button'); if (k.length === 2) b.append(bandera(k)); b.append(nombrePop(k)); b.dataset.k = k;
+    b.onclick = () => { F.pop = k; F.guard = ''; abrirPaises(false); pintar(); if (k.length === 2) $('elegir').focus(); }; return b;
+  };
+  const elegir = el('button'); elegir.id = 'elegir'; elegir.setAttribute('aria-controls', 'paises'); elegir.onclick = () => abrirPaises($('paises').hidden);
+  $('popBot').replaceChildren(...fijas.map(boton), elegir);
+  $('paises').replaceChildren(...ks.filter(k => !fijas.includes(k)).sort((a, b) => lugar(a).localeCompare(lugar(b), 'es')).map(boton));
+  abrirPaises(false); pintarElegir();
+}
+function pintarElegir() {
+  const e = $('elegir'), k = F.pop.length === 2 && !F.guard ? F.pop : ''; if (!e) return;
+  e.replaceChildren(...(k ? [bandera(k), lugar(k)] : ['Elegir país']), flecha()); e.setAttribute('aria-pressed', !!k);
+  if (k) e.setAttribute('aria-label', `${lugar(k)}, cambiar de país`); else e.removeAttribute('aria-label');
 }
 const videoPopular = id => { const v = popu?.videos[id]; return v && { id: 'yt:' + id, red: 'youtube', sec: 'populares', p: 0, mult: null, ritmo: null, tema: '', pais: '', img: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, url: `https://www.youtube.com/watch?v=${id}`, ...v }; };
 function listaPopulares() {
@@ -188,7 +204,9 @@ function pintar(reiniciar = true) {
   for (const b of $('tipos').children) b.setAttribute('aria-pressed', b.dataset.t === F.tipo);
   $('popBot').hidden = !pop; $('avisoPop').hidden = !deApi;
   $('popPais').hidden = F.pop.length > 2; $('popMundo').hidden = !$('popPais').hidden;
-  for (const b of $('popBot').children) b.setAttribute('aria-pressed', !F.guard && b.dataset.k === F.pop);
+  for (const b of document.querySelectorAll('#popBot [data-k], #paises [data-k]')) b.setAttribute('aria-pressed', !F.guard && b.dataset.k === F.pop);
+  if (pop) pintarElegir(); else abrirPaises(false);
+  $('menuT').textContent = SECCIONES[F.sec];
   for (const s of ['idioma', 'red', 'dias', 'orden']) $(s).parentElement.hidden = pop;
   const nada = F.sec && F.sec !== 'noticias';   // país, tema y repetidos solo tienen sentido en noticias
   $('temas').hidden = $('pais').parentElement.hidden = F.sec !== 'noticias'; $('repite').hidden = nada || !datos.repite.length;
@@ -221,6 +239,15 @@ async function reproducir(v, reserva) {
   else { m.onerror = fallo; m.src = v.hls; }
 }
 
+/* El visor crece desde la tarjeta pulsada, para que se vea de dónde sale. */
+function crecerDesde(foto) {
+  const d = $('visor'); if (!d.animate) return;
+  const o = foto?.getBoundingClientRect(), v = d.getBoundingClientRect(), visible = o && o.bottom > 0 && o.top < innerHeight;
+  if (!visible || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.animate([{ opacity: 0 }, { opacity: 1 }], 120); return; }
+  const x = o.left + o.width / 2 - v.left - v.width / 2, y = o.top + o.height / 2 - v.top - v.height / 2;
+  d.animate([{ transform: `translate(${x}px, ${y}px) scale(${o.width / v.width})`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+}
+
 function abrir(i) {
   pararHls();
   actual = i; const v = lista[i]; if (!v) return;
@@ -232,8 +259,9 @@ function abrir(i) {
   if (v.hls && /^https:\/\/video\.bsky\.app\//.test(v.hls)) reproducir(v, f);
   $('vT').textContent = v.titulo; $('vD').textContent = `${origen(v)}${v.n == null ? '' : ` · ${corto.format(v.n)} ${unidad(v)}`}`;
   $('vU').href = /^https:\/\//.test(v.url) ? v.url : '#';
+  $('vM').classList.toggle('alto-v', !!v.corto);
   $('vA').disabled = i === 0; $('vS').disabled = i >= lista.length - 1; botonGuardar();
-  if (!$('visor').open) $('visor').showModal();
+  if (!$('visor').open) { $('visor').showModal(); crecerDesde($('muro').querySelectorAll('.v')[i]?.querySelector('.foto')); }
 }
 function botonGuardar() { const s = !!guardados[lista[actual].id]; $('vG').textContent = s ? 'Guardado' : 'Guardar'; $('vG').setAttribute('aria-pressed', s); }
 
@@ -286,10 +314,23 @@ let espera; $('q').oninput = e => { clearTimeout(espera); espera = setTimeout(()
 $('guard').onclick = () => { F.guard = F.guard ? '' : '1'; pintar(); };
 for (const [t, n] of Object.entries(TEMAS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tema = t; pintar(); }; $('temas').append(b); }
 
-for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', tipo: '', cont: '', pais: '', dias: '', q: '', guard: '' }); if (s === 'redes') F.red = ''; pintar(); }; $('secs').append(b); }
+for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', tipo: '', cont: '', pais: '', dias: '', q: '', guard: '' }); if (s === 'redes') F.red = ''; const enMovil = $('secs').classList.contains('abierto'); abrirMenu(false); pintar(); if (enMovil) { scrollTo(0, 0); $('menu').focus(); } }; $('secs').append(b); }
 for (const [c, n] of [['', 'Todo el mundo'], ...Object.entries(CONTINENTES).map(([k, x]) => [k, x[0]])]) { const b = el('button', '', n); b.dataset.c = c; b.onclick = () => { F.cont = c; pintar(); }; $('conts').append(b); }
 for (const [r, x] of Object.entries(REDES)) { const b = el('button', '', x[0]); b.dataset.r = r; b.onclick = () => { F.red = r; pintar(); }; $('redesBot').append(b); }
 for (const [t, n] of Object.entries(TIPOS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tipo = t; pintar(); }; $('tipos').append(b); }
+/* En el móvil las secciones se abren como un tablero bajo la cabecera. */
+function abrirMenu(si) {
+  if (si) $('secs').style.setProperty('--arriba', document.querySelector('.hud').getBoundingClientRect().bottom + 'px');
+  $('secs').classList.toggle('abierto', si); $('menu').setAttribute('aria-expanded', si);
+}
+$('menu').onclick = () => { const si = !$('secs').classList.contains('abierto'); abrirMenu(si); if (si) $('secs').querySelector('[aria-pressed=true]')?.focus(); };
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('visor').open) return;
+  if ($('secs').classList.contains('abierto')) { abrirMenu(false); $('menu').focus(); }
+  else if (!$('paises').hidden) { abrirPaises(false); $('elegir').focus(); }
+});
+addEventListener('click', e => { if (!e.target.closest('#secs, #menu')) abrirMenu(false); });
+matchMedia('(max-width: 760px)').addEventListener('change', () => abrirMenu(false));
 $('azar').onclick = () => abrir(Math.floor(Math.random() * lista.length));
 
 async function cargar() {
@@ -304,7 +345,7 @@ async function cargar() {
   $('nCan').textContent = d.canales;
   reloj(); pintar(false); return true;
 }
-function reloj() { if (datos) $('hace').replaceChildren(el('span', 'largo', 'Datos de '), hace(datos.generado)); }
+function reloj() { if (!datos) return; const t = hace(datos.generado); $('hace').replaceChildren('Datos de ', t); $('hace2').textContent = ' · ' + t; }
 
 addEventListener('hashchange', () => { leerEnlace(); if (datos && !abrirEnlazado()) pintar(); });
 
@@ -312,7 +353,7 @@ let sondeo;
 async function esperarDatos() {           // solo en local: el servidor avisa de si está recolectando
   clearTimeout(sondeo); let ocupado = false;
   try { ocupado = (await (await fetch('api/estado')).json()).ocupado; } catch {}
-  $('act').disabled = ocupado; $('act').textContent = ocupado ? 'Actualizando…' : 'Actualizar';
+  document.querySelector('.marca').classList.toggle('anda', ocupado); $('act').disabled = ocupado; $('act').textContent = ocupado ? 'Actualizando…' : 'Actualizar';
   if (ocupado) sondeo = setTimeout(esperarDatos, 2000); else await cargar().catch(() => {});
 }
 $('act').onclick = async () => { $('act').disabled = true; try { await fetch('api/actualizar', { method: 'POST' }); } catch {} esperarDatos(); };
