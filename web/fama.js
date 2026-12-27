@@ -184,6 +184,17 @@ $('visor').onclick = e => { if (e.target === $('visor')) $('visor').close(); };
 $('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard || lista.some(v => bloqueados[v.id])) pintar(false); else $('muro').children[actual]?.querySelector('button')?.focus(); };
 $('visor').onkeydown = e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight' && !$('vS').disabled) abrir(actual + 1); if (e.key === 'ArrowLeft' && !$('vA').disabled) abrir(actual - 1); };
 $('vC').onclick = e => copiar(e.currentTarget, ficha(lista[actual]));
+$('vP').onclick = async e => {
+  const v = lista[actual], b = e.currentTarget, url = `${location.origin}${location.pathname}#v=${encodeURIComponent(v.id)}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: v.titulo, url }); } catch {} } else copiar(b, url);
+};
+/* Enlace directo a un vídeo: #v=yt:… Se abre encima de la portada; si ya caducó, se ve el muro normal. */
+function abrirEnlazado() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('v'); if (!id || !datos) return false;
+  const v = datos.videos.find(x => x.id === id) || guardados[id];
+  pintar(); if (!v) return true;
+  lista = [v, ...lista.filter(x => x.id !== id)]; $('muro').replaceChildren(...lista.slice(0, cuantos).map(tarjeta)); abrir(0); return true;
+}
 $('copiarLista').onclick = e => copiar(e.currentTarget, lista.map((v, i) => `${i + 1}. ${ficha(v)}`).join('\n\n'));
 $('mas').onclick = () => { const n = cuantos; cuantos += 48; pintar(false); $('muro').children[n]?.querySelector('button').focus(); };
 for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).onchange = e => { F[k] = e.target.value; pintar(); };
@@ -207,7 +218,7 @@ async function cargar() {
 }
 function reloj() { if (datos) $('hace').replaceChildren(el('span', 'largo', 'Datos de '), hace(datos.generado)); }
 
-addEventListener('hashchange', () => { leerEnlace(); if (datos) pintar(); });
+addEventListener('hashchange', () => { leerEnlace(); if (datos && !abrirEnlazado()) pintar(); });
 
 let sondeo;
 async function esperarDatos() {           // solo en local: el servidor avisa de si está recolectando
@@ -219,7 +230,8 @@ async function esperarDatos() {           // solo en local: el servidor avisa de
 $('act').onclick = async () => { $('act').disabled = true; try { await fetch('api/actualizar', { method: 'POST' }); } catch {} esperarDatos(); };
 
 (async () => {
-  try { await cargar(); } catch { $('muro').replaceChildren(el('p', 'vacio', 'Reuniendo los primeros vídeos. Tarda menos de un minuto.')); }
+  const directo = location.hash;
+  try { await cargar(); if (/[#&]v=/.test(directo)) { history.replaceState(null, '', directo); abrirEnlazado(); } } catch { $('muro').replaceChildren(el('p', 'vacio', 'Reuniendo los primeros vídeos. Tarda menos de un minuto.')); }
   if (['localhost', '127.0.0.1'].includes(location.hostname)) { $('act').hidden = false; esperarDatos(); }
   setInterval(reloj, 30000);
   setInterval(() => { if (!$('visor').open) cargar().catch(() => {}); }, 300000);

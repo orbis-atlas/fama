@@ -3,7 +3,7 @@
 param([int]$Puerto = 8790, [switch]$SinNavegador)
 $web = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'web'))
 $datos = Join-Path $web 'data/videos.json'
-$tipos = @{ '.html' = 'text/html; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml' }
+$tipos = @{ '.html' = 'text/html; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.webmanifest' = 'application/manifest+json' }
 $url = "http://localhost:$Puerto/"
 
 $oye = [Net.HttpListener]::new(); $oye.Prefixes.Add($url)

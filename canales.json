@@ -936,5 +936,124 @@
     "idioma": "",
     "id": "UC3339WgBDKIcxTfywuSmG8w",
     "nombre": "ViralHog"
+  },
+  {
+    "seccion": "animales",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCcP6Vtkc2DtQ0IV9r_x6pCQ",
+    "nombre": "Discovery Channel"
+  },
+  {
+    "seccion": "animales",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCUkfzLueiHgo1NJPCvxHu9Q",
+    "nombre": "Dilane Salvaje"
+  },
+  {
+    "seccion": "animales",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCzFESlED8MTJOTHpQhxlqGg",
+    "nombre": "Frank Cuesta"
+  },
+  {
+    "seccion": "animales",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCTbVjmaJ4e9SW4aIxrQpU8g",
+    "nombre": "TerraVerde Español"
+  },
+  {
+    "seccion": "animales",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCAxrbrvlrDF0qF6oTXkIZQg",
+    "nombre": "DogeStory"
+  },
+  {
+    "seccion": "curiosos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCAolsolgHiURrQBuZ4qe0lg",
+    "nombre": "Doc Tops"
+  },
+  {
+    "seccion": "curiosos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCVvwbez-BNlWvbxtpOx0MGQ",
+    "nombre": "History Latinoamérica"
+  },
+  {
+    "seccion": "curiosos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCw7Bz6EHxlnOoBUBlJZCWCw",
+    "nombre": "Te lo resumo"
+  },
+  {
+    "seccion": "curiosos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCtIdb7KRqOTcOogKsos_QRw",
+    "nombre": "Lord Draugr"
+  },
+  {
+    "seccion": "divertidos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCwSOAvk-W9zism5ckDh0zIQ",
+    "nombre": "Galder Varas"
+  },
+  {
+    "seccion": "divertidos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCFR2oaNj02WnXkOgLH0iqOA",
+    "nombre": "Auron"
+  },
+  {
+    "seccion": "divertidos",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCYiGq8XF7YQD00x7wAd62Zg",
+    "nombre": "JuegaGerman"
+  },
+  {
+    "seccion": "increibles",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCDfbsXLRCyk_LIkrtaTmliQ",
+    "nombre": "PlanetaJuan"
+  },
+  {
+    "seccion": "increibles",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCTJTpwrK4a-ajXs4-Wry09A",
+    "nombre": "alanxelmundo"
+  },
+  {
+    "seccion": "increibles",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCXCexi3Dc5eDLsNlxacuc6g",
+    "nombre": "Oscar Alejandro"
+  },
+  {
+    "seccion": "increibles",
+    "pais": "",
+    "idioma": "es",
+    "id": "UCZowf26DsJ0mL1Arj60A51w",
+    "nombre": "La Voz Antena 3"
+  },
+  {
+    "seccion": "increibles",
+    "pais": "",
+    "idioma": "",
+    "id": "UCX6OQ3DkcsbYNE6H8uQQuVA",
+    "nombre": "MrBeast"
   }
 ]
