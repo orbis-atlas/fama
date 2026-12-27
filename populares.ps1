@@ -12,7 +12,7 @@ if (-not $clave) { Remove-Item $Salida -ErrorAction Ignore; 'Sin YOUTUBE_API_KEY
 
 $paises = 'AR BR CL CO MX PE US CA ES FR DE IT GB NG ZA EG KE IN JP KR ID PH TR AU NZ'.Split(' ')
 $cab = @{ 'X-Goog-Api-Key' = $clave }          # en la cabecera, para que la clave no salga en direcciones ni errores
-$partes = 'part=snippet,statistics,contentDetails,status&fields=items(id,snippet(title,channelTitle,channelId,publishedAt),statistics/viewCount,contentDetails/contentRating,status/embeddable)'
+$partes = 'part=snippet,statistics,contentDetails,status&fields=items(id,snippet(title,channelTitle,channelId,publishedAt,defaultAudioLanguage,defaultLanguage),statistics/viewCount,contentDetails/contentRating,status/embeddable)'
 
 function Pedir($ruta) { Invoke-RestMethod "$Base/$ruta" -Headers $cab -TimeoutSec 12 }
 function Motivo($e) { try { ($e.ErrorDetails.Message | ConvertFrom-Json).error.message } catch { $e.Exception.Message } }
@@ -29,14 +29,21 @@ function Anotar($nombre, $items) {
   if ($ids) { $listas[$nombre] = @($ids) }
 }
 
+# YouTube apenas aplica el idioma pedido: se comprueba el que declara el vídeo y, si falta, el del título.
+function EsEspanol($i) {
+  $l = $i.snippet.defaultAudioLanguage ? $i.snippet.defaultAudioLanguage : $i.snippet.defaultLanguage
+  if ($l -and $l -notmatch '^(und|zxx)') { return $l -match '^es\b' }
+  $i.snippet.title -match '[ñ¿¡]' -or [regex]::Matches($i.snippet.title, '(?i)(?<!\p{L})(el|los|las|una|del|con|por|para|que|qué|cómo|mi|su|más|pero|cuando|esta|este|y)(?!\p{L})').Count -ge 2 -and $i.snippet.title -notmatch '(?i)(?<!\p{L})(the|and|não|uma|com|você|meu|minha|em)(?!\p{L})'
+}
+
 # Lo más visto de lo publicado en 48 h. Buscar es lo que más cuota gasta: solo dos búsquedas por lectura.
 $desde = $ahora.AddHours(-48).ToString('yyyy-MM-ddTHH:mm:ssZ')
-foreach ($b in @('mundo', ''), @('espanol', '&relevanceLanguage=es')) {
+foreach ($b in @('mundo', ''), @('espanol', "&relevanceLanguage=es&q=$([uri]::EscapeDataString('que|para|cómo|mi|los|una|español'))")) {
   try {
     $ids = @((Pedir "search?part=id&type=video&order=viewCount&maxResults=50&safeSearch=strict&videoEmbeddable=true&publishedAfter=$desde$($b[1])").items.id.videoId | Where-Object { $_ })
     if (-not $ids) { continue }
     $por = [Collections.Generic.Dictionary[string,object]]::new(); foreach ($i in (Pedir "videos?$partes&id=$($ids -join ',')").items) { $por[$i.id] = $i }
-    Anotar $b[0] @($ids | Where-Object { $por.ContainsKey($_) } | ForEach-Object { $por[$_] })
+    Anotar $b[0] @($ids | Where-Object { $por.ContainsKey($_) } | ForEach-Object { $por[$_] } | Where-Object { $b[0] -ne 'espanol' -or (EsEspanol $_) })
   } catch { $fallos += "$($b[0]): $(Motivo $_)" }
 }
 # Lista oficial de cada país. Desde julio de 2025 solo reúne música, cine y videojuegos.
