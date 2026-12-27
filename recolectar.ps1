@@ -124,6 +124,7 @@ foreach ($v in $videos) {
   $dias = ($ahora - $v.t) / 86400
   $v | Add-Member mult $mult -Force
   $v | Add-Member tema $tema -Force
+  $v | Add-Member rut ([bool]$rutina) -Force
   $v | Add-Member bruto ([Math]::Log10($v.ritmo + 10) + 0.7 * [Math]::Log10($acot) - ($v.sec -eq 'noticias' ? 0.15 : 0.04) * $dias - ($rutina ? 1 : 0)) -Force
 }
 # Visitas e interacciones no son comparables: cada red se puntúa por su propio orden (0 a 1).
@@ -156,7 +157,7 @@ $repite = @($cuenta.GetEnumerator() | Where-Object { $_.Value.canales.Count -ge 
   Sort-Object { $_.Value.canales.Count }, { $_.Value.n } -Descending | Select-Object -First 14 |
   ForEach-Object { [ordered]@{ q = (Forma $_.Value.formas); canales = $_.Value.canales.Count } })
 
-$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, sec, es, titulo, canal, cid, pais, t, n, ritmo, mult, tema, corto, img, url, hls, m, nb, p)
+$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, sec, es, titulo, canal, cid, pais, t, n, ritmo, mult, tema, rut, corto, img, url, hls, m, nb, p)
 $json = [ordered]@{ generado = $ahora; canales = @($canales).Count; fallos = @($fallos.canal); repite = $repite; videos = $lista } | ConvertTo-Json -Depth 5 -Compress
 $dir = Split-Path $Salida
 if (-not (Test-Path $dir)) { $null = New-Item -ItemType Directory $dir }

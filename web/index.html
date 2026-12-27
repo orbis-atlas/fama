@@ -39,9 +39,12 @@
       <label>Orden <select id="orden"><option value="viral">Más viral</option><option value="ritmo">Crece más rápido</option><option value="mult">Supera lo normal</option><option value="n">Más visto</option><option value="t">Más reciente</option></select></label>
       <button id="azar" class="btn">Sorpréndeme</button>
       <button id="guard" class="btn" aria-pressed="false">Guardados</button>
+      <button id="copiarLista" class="btn" hidden>Copiar lista</button>
     </div>
   </section>
 
+  <div class="aviso" id="aviso" hidden><p>Humor, animales, curiosidades y hazañas con tirón para reaccionar: superan lo normal de su canal y tienen ventaja los verticales, recientes y en español. Pulsa <b>Guardar</b> en los que te gusten y, en <b>Guardados</b>, copia la lista con enlaces y créditos para tu guion.</p>
+    <p>Los derechos son de cada canal. Citar el origen no equivale a tener permiso: comenta de verdad, usa fragmentos cortos y pide autorización si vas a mostrarlo entero.</p></div>
   <p class="cuenta" id="cuenta" aria-live="polite"></p>
   <div class="muro" id="muro"></div>
   <button class="btn mas" id="mas" hidden>Mostrar más</button>
@@ -57,7 +60,7 @@
 <dialog id="visor" aria-labelledby="vT">
   <div class="v-marco" id="vM"></div>
   <div class="v-info"><div class="v-txt"><h2 id="vT"></h2><p id="vD"></p></div>
-    <div class="v-bot"><button class="btn" id="vA">Anterior</button><button class="btn" id="vS">Siguiente</button><button class="btn" id="vG" aria-pressed="false">Guardar</button><a class="btn" id="vU" target="_blank" rel="noopener">Abrir original</a><button class="btn" id="vX">Cerrar</button></div></div>
+    <div class="v-bot"><button class="btn" id="vA">Anterior</button><button class="btn" id="vS">Siguiente</button><button class="btn" id="vG" aria-pressed="false">Guardar</button><button class="btn" id="vC">Copiar ficha</button><a class="btn" id="vU" target="_blank" rel="noopener">Abrir original</a><button class="btn" id="vX">Cerrar</button></div></div>
 </dialog>
 <script src="fama.js"></script>
 </body>

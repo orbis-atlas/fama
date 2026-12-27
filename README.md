@@ -1,6 +1,6 @@
 # FAMA: vídeos virales del mundo
 
-Muro con los vídeos que más rápido crecen en YouTube y Bluesky, en cinco secciones: Noticias, Curiosos, Divertidos, Animales e Increíbles. Sin claves ni coste.
+Muro con los vídeos que más rápido crecen en YouTube y Bluesky, en cinco secciones: Noticias, Curiosos, Divertidos, Animales e Increíbles. «Para comentar» reúne de todas menos Noticias los que mejor sirven para vídeos de reacción. Sin claves ni coste.
 
 ## Usarlo en este equipo
 Doble clic en `Abrir FAMA.cmd` (necesita PowerShell 7). Los datos se renuevan cada 30 minutos mientras la ventana siga abierta.

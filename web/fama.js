@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const TEMAS = { '': 'Todo', conflicto: 'Conflictos', politica: 'Política', economia: 'Economía', desastre: 'Desastres', sucesos: 'Sucesos', ciencia: 'Ciencia y salud', deporte: 'Deporte', otros: 'Otros' };
-const SECCIONES = { '': 'Portada', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
+const SECCIONES = { '': 'Portada', comentar: 'Para comentar', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
 const PAGINA = 47;
 const nombrePais = new Intl.DisplayNames(['es'], { type: 'region' });
 const corto = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
@@ -35,20 +35,37 @@ function hace(t) {
 const unidad = v => v.red === 'youtube' ? 'visitas' : 'interacciones';
 const origen = v => [v.canal, v.pais && nombrePais.of(v.pais), hace(v.t)].filter(Boolean).join(' · ');
 
+/* Para comentar: humor, animales, curiosidades y hazañas que dan juego en una reacción. Sin noticias, que
+   tienen su sección, ni títulos que hablen de víctimas. */
+const DELICADO = /\b(slain|bod(y|ies)|corpse|rampage|stabb\w*|kill\w*|murder\w*|dead|dies|died|death|victims?|rape\w*|abus\w*|suicid\w*|war|hostages?|injur\w*|cad[aá]ver\w*|cuerpos?|muert\w*|muri[oó]|muere\w*|fallec\w*|mata\w*|asesin\w*|v[ií]ctimas?|herid[oa]s?|violaci[oó]n|suicidi\w*|guerra|invasi[oó]n|intervenci[oó]n|secuestr\w*|desaparecid\w*|c[aá]ncer|balea\w*|dispar\w*|mortos?|morte|morr\w*)(?!\p{L})/iu;
+function sirveParaComentar(v) {
+  if (v.sec === 'noticias' || DELICADO.test(v.titulo) || ['conflicto', 'sucesos'].includes(v.tema)) return false;
+  return v.red === 'youtube' ? v.mult >= 1.5 : v.p >= 0.7;
+}
+const reciente = v => Date.now() / 1000 - v.t < 172800;
+const puntosComentar = v => v.p + Math.min(Math.log10(v.mult || 1), 1.5) * 0.2 + (v.corto ? 0.15 : 0) + (reciente(v) ? 0.15 : 0) + (esEspanol(v) ? 0.15 : 0);
+const motivos = v => [v.corto && 'Vertical', reciente(v) && 'Reciente', esEspanol(v) && 'En español', v.mult >= 10 && 'Muy por encima de su canal'].filter(Boolean);
+const ficha = v => `${v.titulo}\nCanal: ${v.canal} (${v.red === 'youtube' ? 'YouTube' : 'Bluesky'})\n${v.url}\n${corto.format(v.n)} ${unidad(v)}, ${new Date(v.t * 1000).toLocaleDateString('es')}`;
+async function copiar(boton, texto) {
+  const antes = boton.textContent; let ok = true;
+  try { await navigator.clipboard.writeText(texto); } catch { ok = false; }
+  boton.textContent = ok ? 'Copiado' : 'No se pudo copiar'; setTimeout(() => { boton.textContent = antes; }, 1600);
+}
+
 /* Evita que un canal o un país muy activo ocupe todo el principio del muro. */
 function repartir(vs) {
   const canal = {}, pais = {}, sec = {};
   return vs.map(v => {
     const c = canal[v.cid] = (canal[v.cid] ?? -1) + 1, p = v.pais && !F.pais ? (pais[v.pais] = (pais[v.pais] ?? -1) + 1) : 0;
-    const s = F.sec ? 0 : sec[v.sec] = (sec[v.sec] ?? -1) + 1;      // en portada, las secciones se turnan
-    return [v.p - s * 0.02 - c * 0.05 - p * 0.012 - (F.pais || !otroAlfabeto(v) ? 0 : 0.12), v];
+    const s = F.sec && F.sec !== 'comentar' ? 0 : sec[v.sec] = (sec[v.sec] ?? -1) + 1;      // en portada, las secciones se turnan
+    return [(F.sec === 'comentar' ? puntosComentar(v) : v.p) - s * 0.02 - c * 0.05 - p * 0.012 - (F.pais || !otroAlfabeto(v) ? 0 : 0.12), v];
   }).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
 
 function filtrar() {
   const palabras = sinTilde(F.q).split(/\s+/).filter(Boolean), desde = Date.now() / 1000 - diasActivos() * 86400;
   let vs = F.guard ? Object.values(guardados) : datos.videos.filter(v => v.t >= desde);
-  vs = vs.filter(v => (!F.sec || v.sec === F.sec) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
+  vs = vs.filter(v => (!F.sec || (F.sec === 'comentar' ? sirveParaComentar(v) : v.sec === F.sec)) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
   if (palabras.length) vs = vs.filter(v => { const s = sinTilde(v.titulo + ' ' + v.canal); return palabras.every(p => s.includes(p)); });
   const k = F.orden;
   if (k === 'viral') return repartir(vs.sort((a, b) => b.p - a.p));
@@ -66,11 +83,12 @@ function tarjeta(v, i) {
       im.onload = () => { if (im.naturalWidth <= 120) volver(); }; im.onerror = volver; im.src = normal.replace('hqdefault', 'maxresdefault');
     }
     foto.append(im); }
-  foto.append(el('span', 'marca-red', (F.sec ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
+  foto.append(el('span', 'marca-red', (F.sec && F.sec !== 'comentar' ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
   const h = el('h3'), b = el('button', '', v.titulo); b.onclick = () => abrir(i); h.append(b);
   const cif = el('p', 'cif'); cif.append(el('b', '', corto.format(v.n)), ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
   if (v.mult >= 2) cif.append(' · ', el('span', 'alto', `${corto.format(v.mult)} veces lo normal`));
   a.append(foto, h, el('p', 'de', origen(v)), cif);
+  if (F.sec === 'comentar' && motivos(v).length) a.append(el('p', 'por', motivos(v).join(' · ')));
   return a;
 }
 
@@ -87,6 +105,7 @@ function pintar(reiniciar = true) {
   for (const b of $('secs').children) b.setAttribute('aria-pressed', b.dataset.s === F.sec);
   const nada = F.sec && F.sec !== 'noticias';   // país, tema y repetidos solo tienen sentido en noticias
   $('temas').hidden = $('pais').parentElement.hidden = F.sec !== 'noticias'; $('repite').hidden = nada || !datos.repite.length;
+  $('aviso').hidden = F.sec !== 'comentar'; $('copiarLista').hidden = !F.guard || !lista.length;
   $('azar').disabled = !lista.length;
   if ($('q').value !== F.q) $('q').value = F.q;
   $('dias').disabled = !!F.guard; $('guard').setAttribute('aria-pressed', !!F.guard);
@@ -138,6 +157,8 @@ $('vG').onclick = () => { const v = lista[actual]; if (guardados[v.id]) delete g
 $('visor').onclick = e => { if (e.target === $('visor')) $('visor').close(); };
 $('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard) pintar(false); else $('muro').children[actual]?.querySelector('button')?.focus(); };
 $('visor').onkeydown = e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight' && !$('vS').disabled) abrir(actual + 1); if (e.key === 'ArrowLeft' && !$('vA').disabled) abrir(actual - 1); };
+$('vC').onclick = e => copiar(e.currentTarget, ficha(lista[actual]));
+$('copiarLista').onclick = e => copiar(e.currentTarget, lista.map((v, i) => `${i + 1}. ${ficha(v)}`).join('\n\n'));
 $('mas').onclick = () => { const n = cuantos; cuantos += 48; pintar(false); $('muro').children[n]?.querySelector('button').focus(); };
 for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).onchange = e => { F[k] = e.target.value; pintar(); };
 let espera; $('q').oninput = e => { clearTimeout(espera); espera = setTimeout(() => { F.q = e.target.value.trim(); pintar(); }, 180); };
