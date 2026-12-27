@@ -7,6 +7,7 @@ const nombrePais = new Intl.DisplayNames(['es'], { type: 'region' });
 const corto = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
 const sinTilde = s => s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
+let ocultos = 0;
 let datos = null, lista = [], cuantos = PAGINA, actual = -1;
 let guardados = leerGuardados();
 const F = { sec: '', q: '', tema: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '' };
@@ -67,6 +68,7 @@ function filtrar() {
   let vs = F.guard ? Object.values(guardados) : datos.videos.filter(v => v.t >= desde);
   vs = vs.filter(v => (!F.sec || (F.sec === 'comentar' ? sirveParaComentar(v) : v.sec === F.sec)) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
   if (palabras.length) vs = vs.filter(v => { const s = sinTilde(v.titulo + ' ' + v.canal); return palabras.every(p => s.includes(p)); });
+  if (!F.guard) { const antes = vs.length; vs = vs.filter(v => !bloqueados[v.id]); ocultos = antes - vs.length; } else ocultos = 0;
   const k = F.orden;
   if (k === 'viral') return repartir(vs.sort((a, b) => b.p - a.p));
   // Visitas e interacciones no se comparan: primero YouTube, después Bluesky.
@@ -99,6 +101,7 @@ function pintar(reiniciar = true) {
   lista = filtrar();
   const muro = $('muro'); muro.replaceChildren(...lista.slice(0, cuantos).map(tarjeta));
   if (!lista.length) muro.append(el('p', 'vacio', F.guard && !Object.keys(guardados).length ? 'Aún no has guardado ningún vídeo. Abre uno y pulsa Guardar.' : 'Ningún vídeo cumple estos filtros. Prueba con más días u otro tema.'));
+  $('verBloq').hidden = !ocultos; $('verBloq').textContent = `Mostrar ${ocultos} no ${ocultos === 1 ? 'disponible' : 'disponibles'}`;
   $('mas').hidden = lista.length <= cuantos;
   $('cuenta').textContent = `${lista.length} ${lista.length === 1 ? 'vídeo' : 'vídeos'}`;
   for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).value = k === 'dias' ? diasActivos() : F[k];
@@ -139,7 +142,7 @@ function abrir(i) {
   actual = i; const v = lista[i]; if (!v) return;
   const f = el('iframe'); f.title = v.titulo; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
   const id = v.id.slice(3);
-  if (v.red === 'youtube') f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+  if (v.red === 'youtube') f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, vigilar(f);
   else { const [did, r] = id.split('/'); f.src = `https://embed.bsky.app/embed/${did}/app.bsky.feed.post/${encodeURIComponent(r)}`; }
   $('vM').className = 'v-marco' + (v.red === 'bluesky' ? ' bs' : ''); $('vM').replaceChildren(f);
   if (v.hls && /^https:\/\/video\.bsky\.app\//.test(v.hls)) reproducir(v, f);
@@ -150,12 +153,35 @@ function abrir(i) {
 }
 function botonGuardar() { const s = !!guardados[lista[actual].id]; $('vG').textContent = s ? 'Guardado' : 'Guardar'; $('vG').setAttribute('aria-pressed', s); }
 
+/* ── Vídeos que YouTube no deja ver aquí (por país, por edad o porque el canal no permite insertarlos) ── */
+let bloqueados = {};
+try { bloqueados = JSON.parse(localStorage.getItem('fama.bloqueados')) || {}; } catch {}
+function guardarBloqueados() {
+  for (const k in bloqueados) if (Date.now() / 1000 - bloqueados[k] > 30 * 86400) delete bloqueados[k];
+  try { localStorage.setItem('fama.bloqueados', JSON.stringify(bloqueados)); } catch {}
+}
+function vigilar(marco) {               // pide al reproductor de YouTube que avise de sus errores
+  marco.addEventListener('load', () => marco.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com'));
+}
+addEventListener('message', e => {
+  const marco = $('vM').querySelector('iframe');
+  if (e.origin !== 'https://www.youtube-nocookie.com' || !marco || e.source !== marco.contentWindow) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  if (d.event !== 'onError' || ![100, 101, 150].includes(Number(d.info?.errorCode ?? d.info))) return;
+  const v = lista[actual]; bloqueados[v.id] = Math.round(Date.now() / 1000); guardarBloqueados();
+  const caja = el('div', 'v-no');
+  caja.append(el('p', 'v-no-t', 'Este vídeo no se puede ver aquí'),
+    el('p', '', 'Puede estar bloqueado en tu país, pedir confirmar la edad o no permitir verse fuera de YouTube. No volverá a salir en el muro. Prueba con Abrir original: si allí tampoco se ve, el bloqueo es por país.'));
+  $('vM').replaceChildren(caja);
+});
+$('verBloq').onclick = () => { bloqueados = {}; guardarBloqueados(); pintar(false); };
+
 $('vA').onclick = () => abrir(actual - 1);
 $('vS').onclick = () => abrir(actual + 1);
 $('vX').onclick = () => $('visor').close();
 $('vG').onclick = () => { const v = lista[actual]; if (guardados[v.id]) delete guardados[v.id]; else guardados[v.id] = v; try { localStorage.setItem('fama.guardados', JSON.stringify(guardados)); } catch {} botonGuardar(); };
 $('visor').onclick = e => { if (e.target === $('visor')) $('visor').close(); };
-$('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard) pintar(false); else $('muro').children[actual]?.querySelector('button')?.focus(); };
+$('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard || lista.some(v => bloqueados[v.id])) pintar(false); else $('muro').children[actual]?.querySelector('button')?.focus(); };
 $('visor').onkeydown = e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight' && !$('vS').disabled) abrir(actual + 1); if (e.key === 'ArrowLeft' && !$('vA').disabled) abrir(actual - 1); };
 $('vC').onclick = e => copiar(e.currentTarget, ficha(lista[actual]));
 $('copiarLista').onclick = e => copiar(e.currentTarget, lista.map((v, i) => `${i + 1}. ${ficha(v)}`).join('\n\n'));

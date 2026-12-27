@@ -91,3 +91,6 @@ dialog::backdrop{background:rgba(2,4,6,.88)}
   .estado #hace{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#verBloq{color:var(--ice);text-decoration:underline;text-underline-offset:3px;margin-left:10px}
+.v-no{height:100%;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;color:var(--dim)}
+.v-no p{max-width:56ch}.v-no .v-no-t{font:500 26px/1.2 var(--serif);color:var(--txt)}
