@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const TEMAS = { '': 'Todo', conflicto: 'Conflictos', politica: 'Política', economia: 'Economía', desastre: 'Desastres', sucesos: 'Sucesos', ciencia: 'Ciencia y salud', deporte: 'Deporte', otros: 'Otros' };
-const SECCIONES = { '': 'Portada', redes: 'TikTok y más', comentar: 'Para comentar', continentes: 'Continentes', culturas: 'Culturas', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
+const SECCIONES = { '': 'Portada', populares: 'Populares', redes: 'TikTok y más', comentar: 'Para comentar', continentes: 'Continentes', culturas: 'Culturas', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
 const TIPOS = { '': 'Todo', comida: 'Comida', musica: 'Música', viajes: 'Viajes', tradiciones: 'Tradiciones' };
 const CONTINENTES = {
   latam: ['América Latina', 'AR BO BR CL CO EC MX PE VE'], norte: ['Norteamérica', 'CA US'], europa: ['Europa', 'DE ES EU FR GB IT UA'],
@@ -32,7 +32,7 @@ const sinTilde = s => s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 let ocultos = 0;
 let datos = null, lista = [], cuantos = PAGINA, actual = -1;
 let guardados = leerGuardados();
-const F = { sec: '', q: '', tema: '', tipo: '', cont: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '' };
+const F = { sec: '', q: '', tema: '', tipo: '', cont: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '', pop: '' };
 const DE_FABRICA = { ...F };
 function leerEnlace() {
   Object.assign(F, DE_FABRICA);
@@ -68,7 +68,7 @@ function sirveParaComentar(v) {
 const reciente = v => Date.now() / 1000 - v.t < 172800;
 const puntosComentar = v => v.p + Math.min(Math.log10(v.mult || 1), 1.5) * 0.2 + (v.corto ? 0.15 : 0) + (reciente(v) ? 0.15 : 0) + (esEspanol(v) ? 0.15 : 0);
 const motivos = v => [v.corto && 'Vertical', reciente(v) && 'Reciente', esEspanol(v) && 'En español', v.mult >= 10 && 'Muy por encima de su canal'].filter(Boolean);
-const ficha = v => `${v.titulo}\nCanal: ${v.canal} (${v.red === 'youtube' ? 'YouTube' : 'Bluesky'})\n${v.url}\n${corto.format(v.n)} ${unidad(v)}, ${new Date(v.t * 1000).toLocaleDateString('es')}`;
+const ficha = v => `${v.titulo}\nCanal: ${v.canal} (${v.red === 'youtube' ? 'YouTube' : 'Bluesky'})\n${v.url}\n${v.n == null ? '' : `${corto.format(v.n)} ${unidad(v)}, `}${new Date(v.t * 1000).toLocaleDateString('es')}`;
 async function copiar(boton, texto) {
   const antes = boton.textContent; let ok = true;
   try { await navigator.clipboard.writeText(texto); } catch { ok = false; }
@@ -109,11 +109,33 @@ function tarjeta(v, i, igual) {
     foto.append(im); }
   a.dataset.s = v.sec; foto.append(el('span', 'marca-red', (F.sec && !['comentar', 'continentes'].includes(F.sec) ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
   const h = el('h3'), b = el('button', '', v.titulo); b.onclick = () => abrir(i); h.append(b);
-  const cif = el('p', 'cif'); cif.append(el('b', '', corto.format(v.n)), ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
+  const cif = el('p', 'cif'); cif.append(el('b', '', v.n == null ? '' : corto.format(v.n)), v.n == null ? 'Visitas ocultas' : v.ritmo == null ? ` ${unidad(v)}` : ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
   if (v.mult >= 2) foto.append(el('span', 'alto', `${corto.format(v.mult)}× lo normal`));
   a.append(foto, h, el('p', 'de', origen(v)), cif);
   if (F.sec === 'comentar' && motivos(v).length) a.append(el('p', 'por', motivos(v).join(' · ')));
   return a;
+}
+
+/* Listas de la API de YouTube: se muestran en su orden, sin puntuarlas ni mezclarlas con las demás. */
+let popu = null;
+const nombrePop = k => k === 'mundo' ? 'Lo más visto en 48 h' : k === 'espanol' ? 'En español' : lugar(k);
+async function cargarPopulares() {
+  try {
+    const r = await fetch('data/populares.json', { cache: 'no-cache' }), d = r.ok ? await r.json() : null;
+    popu = d && Date.now() / 1000 - d.generado < 93600 && Object.keys(d.listas).length ? d : null;
+  } catch { popu = null; }
+  [...$('secs').children].find(b => b.dataset.s === 'populares').hidden = !popu;
+  const ks = popu ? Object.keys(popu.listas) : [], fijas = ks.filter(k => k.length > 2);
+  $('popBot').replaceChildren(...[...fijas, ...ks.filter(k => !fijas.includes(k)).sort((a, b) => lugar(a).localeCompare(lugar(b), 'es'))].map(k => {
+    const b = el('button', '', nombrePop(k)); b.dataset.k = k; b.onclick = () => { F.pop = k; F.guard = ''; pintar(); }; return b;
+  }));
+}
+const videoPopular = id => { const v = popu?.videos[id]; return v && { id: 'yt:' + id, red: 'youtube', sec: 'populares', p: 0, mult: null, ritmo: null, tema: '', pais: '', img: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, url: `https://www.youtube.com/watch?v=${id}`, ...v }; };
+function listaPopulares() {
+  if (!(F.pop in popu.listas)) F.pop = Object.keys(popu.listas)[0];
+  const ps = sinTilde(F.q).split(/\s+/).filter(Boolean);
+  const vs = popu.listas[F.pop].map(videoPopular).filter(v => ps.every(p => sinTilde(v.titulo + ' ' + v.canal).includes(p)));
+  const ven = vs.filter(v => !bloqueados[v.id]); ocultos = vs.length - ven.length; return ven;
 }
 
 let perfilesDe = null;
@@ -137,10 +159,13 @@ function pintarPerfiles() {
 
 function pintar(reiniciar = true) {
   if (F.sec !== 'redes' && F.red in REDES) F.red = '';
+  if (F.sec === 'populares' && !popu) F.sec = '';
+  if (F.sec !== 'populares') F.pop = '';
+  const pop = F.sec === 'populares', deApi = pop && !F.guard, propios = deApi ? listaPopulares() : null;
   if (reiniciar) cuantos = PAGINA;
   const act = Object.entries(F).filter(([k, v]) => v && !(k === 'orden' && v === 'viral'));
   history.replaceState(null, '', act.length ? '#' + new URLSearchParams(act) : location.pathname);
-  lista = filtrar();
+  lista = propios || filtrar();
   const total = lista.length, muro = $('muro'), resumen = F.sec === 'continentes' && !F.cont && !F.guard;
   if (resumen) {                         // un puñado de cada continente, con acceso a todos
     const grupos = Object.keys(CONTINENTES).map(k => [k, lista.filter(v => continenteDe[v.pais] === k)]).filter(g => g[1].length);
@@ -161,6 +186,10 @@ function pintar(reiniciar = true) {
   $('conts').hidden = !['continentes', 'culturas'].includes(F.sec); $('tipos').hidden = F.sec !== 'culturas';
   for (const b of $('conts').children) b.setAttribute('aria-pressed', b.dataset.c === F.cont);
   for (const b of $('tipos').children) b.setAttribute('aria-pressed', b.dataset.t === F.tipo);
+  $('popBot').hidden = !pop; $('avisoPop').hidden = !deApi;
+  $('popPais').hidden = F.pop.length > 2; $('popMundo').hidden = !$('popPais').hidden;
+  for (const b of $('popBot').children) b.setAttribute('aria-pressed', !F.guard && b.dataset.k === F.pop);
+  for (const s of ['idioma', 'red', 'dias', 'orden']) $(s).parentElement.hidden = pop;
   const nada = F.sec && F.sec !== 'noticias';   // país, tema y repetidos solo tienen sentido en noticias
   $('temas').hidden = $('pais').parentElement.hidden = F.sec !== 'noticias'; $('repite').hidden = nada || !datos.repite.length;
   $('aviso').hidden = F.sec !== 'comentar'; $('copiarLista').hidden = !F.guard || !lista.length;
@@ -201,7 +230,7 @@ function abrir(i) {
   else { const [did, r] = id.split('/'); f.src = `https://embed.bsky.app/embed/${did}/app.bsky.feed.post/${encodeURIComponent(r)}`; }
   $('vM').className = 'v-marco' + (v.red === 'bluesky' ? ' bs' : ''); $('vM').replaceChildren(f);
   if (v.hls && /^https:\/\/video\.bsky\.app\//.test(v.hls)) reproducir(v, f);
-  $('vT').textContent = v.titulo; $('vD').textContent = `${origen(v)} · ${corto.format(v.n)} ${unidad(v)}`;
+  $('vT').textContent = v.titulo; $('vD').textContent = `${origen(v)}${v.n == null ? '' : ` · ${corto.format(v.n)} ${unidad(v)}`}`;
   $('vU').href = /^https:\/\//.test(v.url) ? v.url : '#';
   $('vA').disabled = i === 0; $('vS').disabled = i >= lista.length - 1; botonGuardar();
   if (!$('visor').open) $('visor').showModal();
@@ -246,7 +275,7 @@ $('vP').onclick = async e => {
 /* Enlace directo a un vídeo: #v=yt:… Se abre encima de la portada; si ya caducó, se ve el muro normal. */
 function abrirEnlazado() {
   const id = new URLSearchParams(location.hash.slice(1)).get('v'); if (!id || !datos) return false;
-  const v = datos.videos.find(x => x.id === id) || guardados[id];
+  const v = datos.videos.find(x => x.id === id) || videoPopular(id.slice(3)) || guardados[id];
   pintar(); if (!v) return true;
   lista = [v, ...lista.filter(x => x.id !== id)]; $('muro').replaceChildren(...lista.slice(0, cuantos).map((v, i) => tarjeta(v, i))); abrir(0); return true;
 }
@@ -264,6 +293,7 @@ for (const [t, n] of Object.entries(TIPOS)) { const b = el('button', '', n); b.d
 $('azar').onclick = () => abrir(Math.floor(Math.random() * lista.length));
 
 async function cargar() {
+  await cargarPopulares();
   const r = await fetch('data/videos.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
   const d = await r.json(); if (datos && d.generado === datos.generado) return false;

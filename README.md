@@ -23,3 +23,7 @@ GitHub detiene las tareas programadas de los repositorios públicos tras 60 día
 ## TikTok, Instagram y Facebook
 
 La sección «TikTok y más» incrusta los recuadros oficiales de perfil de cada red. No hay clasificación por viralidad porque esas redes no la ofrecen en abierto. Los perfiles se eligen en `REDES`, dentro de `web/app.js`.
+
+## Populares de YouTube
+
+`populares.ps1` usa la API oficial y necesita el secreto `YOUTUBE_API_KEY` del repositorio (Settings > Secrets and variables > Actions). Sin él, la sección queda oculta. La clave nunca se escribe en el código ni en los datos.

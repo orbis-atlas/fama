@@ -26,9 +26,15 @@ jobs:
         run: |
           mkdir -p web/data
           curl -fsS "${{ steps.conf.outputs.base_url }}/data/videos.json" -o web/data/videos.json || rm -f web/data/videos.json
+          curl -fsS "${{ steps.conf.outputs.base_url }}/data/populares.json" -o web/data/populares.json || rm -f web/data/populares.json
       - name: Recolectar
         shell: pwsh
         run: ./recolectar.ps1
+      - name: Populares de YouTube (solo si hay clave)
+        shell: pwsh
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: ./populares.ps1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
