@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const TEMAS = { '': 'Todo', conflicto: 'Conflictos', politica: 'Política', economia: 'Economía', desastre: 'Desastres', sucesos: 'Sucesos', ciencia: 'Ciencia y salud', deporte: 'Deporte', otros: 'Otros' };
+const SECCIONES = { '': 'Portada', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
 const PAGINA = 47;
 const nombrePais = new Intl.DisplayNames(['es'], { type: 'region' });
 const corto = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
@@ -8,17 +9,20 @@ const sinTilde = s => s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
 let datos = null, lista = [], cuantos = PAGINA, actual = -1;
 let guardados = leerGuardados();
-const F = { q: '', tema: '', pais: '', idioma: '', red: '', dias: '1', orden: 'viral', guard: '' };
+const F = { sec: '', q: '', tema: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '' };
 const DE_FABRICA = { ...F };
 function leerEnlace() {
   Object.assign(F, DE_FABRICA);
   for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in F) F[k] = v;
-  if (!['1', '3', '7'].includes(F.dias)) F.dias = '1';
+  if (!['1', '3', '7', '30'].includes(F.dias)) F.dias = '';
+  if (!(F.sec in SECCIONES)) F.sec = '';
   if (!['viral', 'ritmo', 'mult', 'n', 't'].includes(F.orden)) F.orden = 'viral';
 }
 leerEnlace();
+/* Las noticias caducan en un día; lo demás se publica menos y aguanta una semana. */
+const diasActivos = () => F.dias || (F.sec && F.sec !== 'noticias' ? '7' : '1');
 const HISPANOS = new Set(['CL', 'AR', 'MX', 'CO', 'PE', 'VE', 'ES']);
-const esEspanol = v => HISPANOS.has(v.pais) || /español|mundo|telemundo|univision/i.test(v.canal) || (v.red === 'bluesky' && /[ñ¿¡]|\b(el|los|las|una|del|con|por|para|que)\b.*\b(el|la|los|las|de|en|que|y)\b/i.test(v.titulo) && !/\b(the|and|of|não|uma|les|est|avec)\b/i.test(v.titulo));
+const esEspanol = v => v.es || HISPANOS.has(v.pais) || /español|mundo|telemundo|univision/i.test(v.canal) || (v.red === 'bluesky' && /[ñ¿¡]|\b(el|los|las|una|del|con|por|para|que)\b.*\b(el|la|los|las|de|en|que|y)\b/i.test(v.titulo) && !/\b(the|and|of|não|uma|les|est|avec)\b/i.test(v.titulo));
 /* Titulares sobre todo en alfabeto no latino: siguen en el muro, pero no lo encabezan. */
 const otroAlfabeto = v => (v.titulo.match(/(?!\p{Script=Latin})\p{L}/gu) || []).length > 12;
 
@@ -33,17 +37,18 @@ const origen = v => [v.canal, v.pais && nombrePais.of(v.pais), hace(v.t)].filter
 
 /* Evita que un canal o un país muy activo ocupe todo el principio del muro. */
 function repartir(vs) {
-  const canal = {}, pais = {};
+  const canal = {}, pais = {}, sec = {};
   return vs.map(v => {
     const c = canal[v.cid] = (canal[v.cid] ?? -1) + 1, p = v.pais && !F.pais ? (pais[v.pais] = (pais[v.pais] ?? -1) + 1) : 0;
-    return [v.p - c * 0.05 - p * 0.012 - (F.pais || !otroAlfabeto(v) ? 0 : 0.12), v];
+    const s = F.sec ? 0 : sec[v.sec] = (sec[v.sec] ?? -1) + 1;      // en portada, las secciones se turnan
+    return [v.p - s * 0.02 - c * 0.05 - p * 0.012 - (F.pais || !otroAlfabeto(v) ? 0 : 0.12), v];
   }).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
 
 function filtrar() {
-  const palabras = sinTilde(F.q).split(/\s+/).filter(Boolean), desde = Date.now() / 1000 - F.dias * 86400;
+  const palabras = sinTilde(F.q).split(/\s+/).filter(Boolean), desde = Date.now() / 1000 - diasActivos() * 86400;
   let vs = F.guard ? Object.values(guardados) : datos.videos.filter(v => v.t >= desde);
-  vs = vs.filter(v => (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
+  vs = vs.filter(v => (!F.sec || v.sec === F.sec) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
   if (palabras.length) vs = vs.filter(v => { const s = sinTilde(v.titulo + ' ' + v.canal); return palabras.every(p => s.includes(p)); });
   const k = F.orden;
   if (k === 'viral') return repartir(vs.sort((a, b) => b.p - a.p));
@@ -61,7 +66,7 @@ function tarjeta(v, i) {
       im.onload = () => { if (im.naturalWidth <= 120) volver(); }; im.onerror = volver; im.src = normal.replace('hqdefault', 'maxresdefault');
     }
     foto.append(im); }
-  foto.append(el('span', 'marca-red', (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
+  foto.append(el('span', 'marca-red', (F.sec ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
   const h = el('h3'), b = el('button', '', v.titulo); b.onclick = () => abrir(i); h.append(b);
   const cif = el('p', 'cif'); cif.append(el('b', '', corto.format(v.n)), ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
   if (v.mult >= 2) cif.append(' · ', el('span', 'alto', `${corto.format(v.mult)} veces lo normal`));
@@ -71,14 +76,18 @@ function tarjeta(v, i) {
 
 function pintar(reiniciar = true) {
   if (reiniciar) cuantos = PAGINA;
-  const act = Object.entries(F).filter(([k, v]) => v && !(k === 'dias' && v === '1') && !(k === 'orden' && v === 'viral'));
+  const act = Object.entries(F).filter(([k, v]) => v && !(k === 'orden' && v === 'viral'));
   history.replaceState(null, '', act.length ? '#' + new URLSearchParams(act) : location.pathname);
   lista = filtrar();
   const muro = $('muro'); muro.replaceChildren(...lista.slice(0, cuantos).map(tarjeta));
   if (!lista.length) muro.append(el('p', 'vacio', F.guard && !Object.keys(guardados).length ? 'Aún no has guardado ningún vídeo. Abre uno y pulsa Guardar.' : 'Ningún vídeo cumple estos filtros. Prueba con más días u otro tema.'));
   $('mas').hidden = lista.length <= cuantos;
   $('cuenta').textContent = `${lista.length} ${lista.length === 1 ? 'vídeo' : 'vídeos'}`;
-  for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).value = F[k];
+  for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).value = k === 'dias' ? diasActivos() : F[k];
+  for (const b of $('secs').children) b.setAttribute('aria-pressed', b.dataset.s === F.sec);
+  const nada = F.sec && F.sec !== 'noticias';   // país, tema y repetidos solo tienen sentido en noticias
+  $('temas').hidden = $('pais').parentElement.hidden = F.sec !== 'noticias'; $('repite').hidden = nada || !datos.repite.length;
+  $('azar').disabled = !lista.length;
   if ($('q').value !== F.q) $('q').value = F.q;
   $('dias').disabled = !!F.guard; $('guard').setAttribute('aria-pressed', !!F.guard);
   for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.t === F.tema);
@@ -135,6 +144,9 @@ let espera; $('q').oninput = e => { clearTimeout(espera); espera = setTimeout(()
 $('guard').onclick = () => { F.guard = F.guard ? '' : '1'; pintar(); };
 for (const [t, n] of Object.entries(TEMAS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tema = t; pintar(); }; $('temas').append(b); }
 
+for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', pais: '', dias: '', q: '', guard: '' }); pintar(); }; $('secs').append(b); }
+$('azar').onclick = () => abrir(Math.floor(Math.random() * lista.length));
+
 async function cargar() {
   const r = await fetch('data/videos.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
@@ -143,7 +155,7 @@ async function cargar() {
   const ps = [...new Set(d.videos.map(v => v.pais).filter(Boolean))].map(c => [c, nombrePais.of(c)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
   $('pais').replaceChildren(new Option('Todos', ''), ...ps.map(([c, n]) => new Option(n, c)));
   $('repB').replaceChildren(...d.repite.map(x => { const b = el('button', '', x.q); b.dataset.q = x.q; b.setAttribute('aria-label', `${x.q}, en ${x.canales} canales`); b.append(el('small', '', x.canales)); b.onclick = () => { F.q = F.q === x.q ? '' : x.q; pintar(); }; return b; }));
-  $('repite').hidden = !d.repite.length; $('nCan').textContent = d.canales;
+  $('nCan').textContent = d.canales;
   reloj(); pintar(false); return true;
 }
 function reloj() { if (datos) $('hace').replaceChildren(el('span', 'largo', 'Datos de '), hace(datos.generado)); }

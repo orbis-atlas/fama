@@ -1,19 +1,22 @@
 #requires -Version 7
 <# FAMA: reúne vídeos virales de YouTube (RSS público) y Bluesky (API pública). No usa claves.
-   Escribe web/data/videos.json. Conserva lo visto en los últimos 7 días. #>
+   Escribe web/data/videos.json. Conserva 7 días de noticias y 30 del resto. #>
 param(
   [string]$Salida = (Join-Path $PSScriptRoot 'web/data/videos.json'),
   [string]$Anterior = $Salida
 )
 $ErrorActionPreference = 'Stop'
 $ahora = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-$limite = $ahora - 7 * 86400
+function Limite($seccion) { $ahora - ($seccion -eq 'noticias' ? 7 : 30) * 86400 }
 $canales = Get-Content (Join-Path $PSScriptRoot 'canales.json') -Raw | ConvertFrom-Json
 
 # ── Lo que ya teníamos: sirve para medir el crecimiento real entre dos lecturas ──
 $previos = @{}
 if (Test-Path $Anterior) {
-  try { foreach ($v in (Get-Content $Anterior -Raw | ConvertFrom-Json).videos) { if ($v.t -gt $limite) { $previos[$v.id] = $v } } }
+  try { foreach ($v in (Get-Content $Anterior -Raw | ConvertFrom-Json).videos) {
+    if (-not $v.sec) { $v | Add-Member sec 'noticias' -Force }
+    if ($v.t -gt (Limite $v.sec)) { $previos[$v.id] = $v }
+  } }
   catch { Write-Warning "No se pudo leer el archivo anterior: $_" }
 }
 
@@ -26,7 +29,7 @@ $yt = $canales | ForEach-Object -ThrottleLimit 12 -Parallel {
       $vs = foreach ($e in @($x.feed.entry)) {
         if (-not $e.videoId) { continue }
         [pscustomobject]@{
-          id = "yt:$($e.videoId)"; red = 'youtube'; titulo = [string]$e.title; canal = $c.nombre; cid = $c.id; pais = $c.pais
+          id = "yt:$($e.videoId)"; red = 'youtube'; sec = $c.seccion; es = ($c.idioma -eq 'es'); titulo = [string]$e.title; canal = $c.nombre; cid = $c.id; pais = $c.pais
           t = [DateTimeOffset]::Parse($e.published, [cultureinfo]::InvariantCulture).ToUnixTimeSeconds()
           n = [long]$e.group.community.statistics.views
           corto = [string]$e.link.href -like '*/shorts/*'
@@ -40,22 +43,24 @@ $yt = $canales | ForEach-Object -ThrottleLimit 12 -Parallel {
 }
 
 # ── Bluesky: publicaciones más destacadas de 3 días que llevan vídeo ──
-$desde = [DateTimeOffset]::UtcNow.AddDays(-3).ToString('yyyy-MM-ddTHH:mm:ssZ')
-$consultas = 'noticias', 'última hora', 'gobierno', 'protesta', 'mundo', 'breaking', 'news', 'world', 'protest', 'war', 'president', 'police', 'storm', 'climate', 'election', 'science'
+$consultas = 'noticias', 'última hora', 'gobierno', 'protesta', 'mundo', 'breaking', 'news', 'world', 'protest', 'war', 'president', 'police', 'storm', 'climate', 'election', 'science' | ForEach-Object { "noticias|$_" }
+# En humor, curiosidades o hazañas la búsqueda por palabras trae demasiado ruido: ahí solo se usan canales.
+$consultas += 'animals', 'cat', 'dog', 'gato', 'perro', 'wildlife' | ForEach-Object { "animales|$_" }
 $bs = $consultas | ForEach-Object -ThrottleLimit 4 -Parallel {
-  $q = $_
+  $sec, $q = $_ -split '\|'
+  $desde = [DateTimeOffset]::UtcNow.AddDays($sec -eq 'noticias' ? -3 : -7).ToString('yyyy-MM-ddTHH:mm:ssZ')
   try {
-    $r = Invoke-RestMethod "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?sort=top&limit=100&since=$($using:desde)&q=$([uri]::EscapeDataString($q))" -TimeoutSec 15
+    $r = Invoke-RestMethod "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?sort=top&limit=100&since=$desde&q=$([uri]::EscapeDataString($q))" -TimeoutSec 15
     $vs = foreach ($p in $r.posts) {
       if ($p.embed.'$type' -ne 'app.bsky.embed.video#view') { continue }
       # Fuera lo etiquetado como sensible y los autores que piden no mostrarse sin sesión.
       $marcas = @($p.labels.val) + @($p.author.labels.val) + @($p.record.labels.values.val) | Where-Object { $_ }
       if ($marcas -match 'porn|sexual|nudity|graphic|gore|no-unauthenticated|spam|^!') { continue }
       $txt = ([string]$p.record.text -replace '\s+', ' ').Trim()
-      if (-not $txt) { continue }
+      if (-not $txt -or $txt -match '\b(nsfw|porn\w*|onlyfans|18\+)\b') { continue }
       $rkey = ($p.uri -split '/')[-1]
       [pscustomobject]@{
-        id = "bs:$($p.author.did)/$rkey"; red = 'bluesky'; titulo = $txt
+        id = "bs:$($p.author.did)/$rkey"; red = 'bluesky'; sec = $sec; es = $false; titulo = $txt
         canal = $p.author.displayName ? $p.author.displayName : $p.author.handle; cid = $p.author.did; pais = ''
         t = ([DateTimeOffset]$p.indexedAt).ToUnixTimeSeconds()
         n = [long]$p.likeCount + [long]$p.repostCount + [long]$p.quoteCount
@@ -73,7 +78,7 @@ foreach ($f in $fallos) { Write-Warning "$($f.canal): $($f.error)" }
 # ── Unir lecturas y calcular ritmo (por hora) ──
 $todos = @{}
 foreach ($v in @($yt.videos) + @($bs.videos)) {
-  if (-not $v -or $v.t -lt $limite -or $todos.ContainsKey($v.id)) { continue }
+  if (-not $v -or $v.t -lt (Limite $v.sec) -or $todos.ContainsKey($v.id)) { continue }
   $edad = [Math]::Max(1, ($ahora - $v.t) / 3600)
   $ritmo = $v.n / $edad
   $base = $v.n; $medido = $ahora
@@ -114,22 +119,25 @@ foreach ($v in $videos) {
   foreach ($k in $temas.Keys) { if ($v.titulo -match $temas[$k]) { $tema = $k; break } }
   # Informativos completos y directos suman visitas a diario: no son un vídeo que se hace viral.
   $rutina = $v.red -eq 'youtube' -and $v.titulo -match 'full (episode|broadcast|show)|\d\d:\d\d uhr|nightly news|good morning america|newsroom|newshour|\b(live|directo|ao vivo|en vivo|livestream|liveblog|noticiero|emisi[oó]n|jornal|headlines|bulletin|resumen|programa completo|diretta|en direct)\b|ライブ|LIVE|नॉनस्टॉप|बुलेटिन|مباشر|نشرة|뉴스특보'
+  if ($v.sec -ne 'noticias') { $rutina = $false }
   $acot = [Math]::Min(20, [Math]::Max(0.1, ($mult ?? 1)))
   $dias = ($ahora - $v.t) / 86400
   $v | Add-Member mult $mult -Force
   $v | Add-Member tema $tema -Force
-  $v | Add-Member bruto ([Math]::Log10($v.ritmo + 10) + 0.7 * [Math]::Log10($acot) - 0.15 * $dias - ($rutina ? 1 : 0)) -Force
+  $v | Add-Member bruto ([Math]::Log10($v.ritmo + 10) + 0.7 * [Math]::Log10($acot) - ($v.sec -eq 'noticias' ? 0.15 : 0.04) * $dias - ($rutina ? 1 : 0)) -Force
 }
 # Visitas e interacciones no son comparables: cada red se puntúa por su propio orden (0 a 1).
-foreach ($g in $videos | Group-Object red) {
+# Las búsquedas de animales de Bluesky arrastran política: esas publicaciones se descartan.
+$videos = @($videos | Where-Object { $_.sec -eq 'noticias' -or $_.red -ne 'bluesky' -or $_.tema -notin 'politica', 'conflicto', 'sucesos' })
+foreach ($g in $videos | Group-Object red, sec) {
   $i = 0; foreach ($v in $g.Group | Sort-Object bruto) { $i++; $v | Add-Member p ([Math]::Round($i / $g.Count, 4)) -Force }
 }
 
 # ── Lo que se repite: palabras presentes en varios canales distintos en 48 h ──
 $vacias = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-$null = 'de la el los las del que por para con una uno unos unas este esta estos estas ese esa como más mas sin sobre tras entre desde hasta pero sus fue son está están era han hay ser muy qué quién quien cómo cuándo dónde donde cuando porque todo todos toda todas nos les también contra ante durante según así dos tres años año día días hoy ayer noticias noticia vivo directo última hora completo programa edición video vídeo videos vídeos nuevo nueva nuevos tiene tienen hace horas momento shorts viral news live breaking full the and for with from that this these those was were are has have had will would can could after before over under into about what why how who when where which while more most his her their its our your you they she him them not but all out off than then just now new one two first last says say said year years day days today watch latest update world report video people man woman amid against back down here there get gets make made top still may must inside between during being been some also only other les des une est dans pour avec sur par qui que pas plus sont aux ses ces cette leur mais und der die das den dem des ein eine ist nicht mit von für auf dem zum zur sich auch wie bei nach aus wird werden não uma com dos das nos nas pelo pela mais sobre diz após são foi ter seu sua che non per una con del della dei delle sono nel alla gli morning tonight night week december diciembre enero january dec 2025 2026 2027 cnn bbc cbs nbc abc fox ndtv wion dw rcn noticiero journal interview entrevista christmas navidad navideño navideña dice va vez parte caso país países personas gente vida casa'.Split(' ', [StringSplitOptions]::RemoveEmptyEntries).ForEach({ $vacias.Add($_) })
+$null = 'de la el los las del que por para con una uno unos unas este esta estos estas ese esa como más mas sin sobre tras entre desde hasta pero sus fue son está están era han hay ser muy qué quién quien cómo cuándo dónde donde cuando porque todo todos toda todas nos les también contra ante durante según así dos tres años año día días hoy ayer noticias noticia vivo directo última hora completo programa edición video vídeo videos vídeos nuevo nueva nuevos tiene tienen hace horas momento shorts viral news live breaking full the and for with from that this these those was were are has have had will would can could after before over under into about what why how who when where which while more most his her their its our your you they she him them not but all out off than then just now new one two first last says say said year years day days today watch latest update world report video people man woman amid against back down here there get gets make made top still may must inside between during being been some also only other les des une est dans pour avec sur par qui que pas plus sont aux ses ces cette leur mais und der die das den dem des ein eine ist nicht mit von für auf dem zum zur sich auch wie bei nach aus wird werden não uma com dos das nos nas pelo pela mais sobre diz após são foi ter seu sua che non per una con del della dei delle sono nel alla gli morning tonight night week december diciembre enero january dec 2025 2026 2027 cnn bbc cbs nbc abc fox ndtv wion dw rcn noticiero journal interview entrevista christmas navidad navideño navideña dice va vez parte caso país países personas gente vida casa tel aviv sheikh'.Split(' ', [StringSplitOptions]::RemoveEmptyEntries).ForEach({ $vacias.Add($_) })
 $cuenta = @{}
-foreach ($v in $videos | Where-Object { $_.red -eq 'youtube' -and $_.t -gt $ahora - 172800 }) {
+foreach ($v in $videos | Where-Object { $_.red -eq 'youtube' -and $_.sec -eq 'noticias' -and $_.t -gt $ahora - 172800 }) {
   $vistos = @{}
   foreach ($m in [regex]::Matches($v.titulo, "(?<![#@\p{L}])\p{Lu}[\p{L}]{2,}")) {
     $w = $m.Value; $k = $w.ToLowerInvariant().Normalize('FormD') -replace '\p{Mn}'
@@ -148,7 +156,7 @@ $repite = @($cuenta.GetEnumerator() | Where-Object { $_.Value.canales.Count -ge 
   Sort-Object { $_.Value.canales.Count }, { $_.Value.n } -Descending | Select-Object -First 14 |
   ForEach-Object { [ordered]@{ q = (Forma $_.Value.formas); canales = $_.Value.canales.Count } })
 
-$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, titulo, canal, cid, pais, t, n, ritmo, mult, tema, corto, img, url, hls, m, nb, p)
+$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, sec, es, titulo, canal, cid, pais, t, n, ritmo, mult, tema, corto, img, url, hls, m, nb, p)
 $json = [ordered]@{ generado = $ahora; canales = @($canales).Count; fallos = @($fallos.canal); repite = $repite; videos = $lista } | ConvertTo-Json -Depth 5 -Compress
 $dir = Split-Path $Salida
 if (-not (Test-Path $dir)) { $null = New-Item -ItemType Directory $dir }

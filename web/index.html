@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FAMA — Vídeos virales del mundo</title>
-<meta name="description" content="Los vídeos que más rápido crecen en canales de noticias de todo el mundo y en Bluesky, por país y por tema.">
+<meta name="description" content="Los vídeos que más rápido crecen en YouTube y Bluesky: noticias del mundo, curiosos, divertidos, de animales e increíbles.">
 <meta name="theme-color" content="#060a0e">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,6 +25,7 @@
   <div class="estado"><span id="hace"></span><button id="act" class="btn" hidden>Actualizar</button></div>
 </header>
 
+<nav class="secs" id="secs" aria-label="Secciones"></nav>
 <main>
   <section class="repite" id="repite" hidden aria-labelledby="repT"><h2 id="repT">Lo que se repite</h2><div id="repB"></div></section>
 
@@ -34,8 +35,9 @@
       <label>País <select id="pais"></select></label>
       <label>Idioma <select id="idioma"><option value="">Todos</option><option value="es">Español</option></select></label>
       <label>Red <select id="red"><option value="">Todas</option><option value="youtube">YouTube</option><option value="bluesky">Bluesky</option></select></label>
-      <label>Publicado <select id="dias"><option value="1">Últimas 24 h</option><option value="3">Últimos 3 días</option><option value="7">Últimos 7 días</option></select></label>
+      <label>Publicado <select id="dias"><option value="1">Últimas 24 h</option><option value="3">Últimos 3 días</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select></label>
       <label>Orden <select id="orden"><option value="viral">Más viral</option><option value="ritmo">Crece más rápido</option><option value="mult">Supera lo normal</option><option value="n">Más visto</option><option value="t">Más reciente</option></select></label>
+      <button id="azar" class="btn">Sorpréndeme</button>
       <button id="guard" class="btn" aria-pressed="false">Guardados</button>
     </div>
   </section>
@@ -48,7 +50,7 @@
 <footer>
   <details><summary>Cómo se mide lo viral</summary>
     <p>Cada vídeo se puntúa por su ritmo (visitas por hora) y por cuánto supera la mediana de su propio canal, y pierde fuerza con los días. Con una sola lectura, el ritmo es la media desde que se publicó; a partir de la segunda, es el crecimiento real entre lecturas. YouTube cuenta visitas; Bluesky, me gusta y veces compartido, así que cada red se ordena por separado antes de mezclarlas.</p>
-    <p>YouTube se sigue a través de <span id="nCan"></span> canales de noticias, no de toda la plataforma. El país es el del canal, no siempre el del suceso. El tema se deduce de palabras del título y puede fallar.</p>
+    <p>YouTube se sigue a través de <span id="nCan"></span> canales elegidos, no de toda la plataforma. Bluesky solo aparece en Noticias y Animales, y sale de búsquedas por palabras: alguno puede no encajar. El país es el del canal, no siempre el del suceso. El tema se deduce de palabras del título y puede fallar.</p>
   </details>
 </footer>
 

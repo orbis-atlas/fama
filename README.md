@@ -1,12 +1,12 @@
 # FAMA: vídeos virales del mundo
 
-Muro con los vídeos que más rápido crecen en canales de noticias de YouTube y en Bluesky. Sin claves ni coste.
+Muro con los vídeos que más rápido crecen en YouTube y Bluesky, en cinco secciones: Noticias, Curiosos, Divertidos, Animales e Increíbles. Sin claves ni coste.
 
 ## Usarlo en este equipo
 Doble clic en `Abrir FAMA.cmd` (necesita PowerShell 7). Los datos se renuevan cada 30 minutos mientras la ventana siga abierta.
 
 ## Añadir o quitar canales
-Edita `canales.json`: país (dos letras), identificador del canal (empieza por `UC`) y nombre.
+Edita `canales.json`: sección (`noticias`, `curiosos`, `divertidos`, `animales` o `increibles`), idioma (`es` si es en español), país (dos letras), identificador del canal (empieza por `UC`) y nombre.
 
 ## Publicarlo gratis en GitHub Pages
 1. Sube esta carpeta como raíz de un repositorio, en la rama `main`.
