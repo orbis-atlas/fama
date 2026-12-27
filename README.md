@@ -27,3 +27,7 @@ La sección «TikTok y más» incrusta los recuadros oficiales de perfil de cada
 ## Populares de YouTube
 
 `populares.ps1` usa la API oficial y necesita el secreto `YOUTUBE_API_KEY` del repositorio (Settings > Secrets and variables > Actions). Sin él, la sección queda oculta. La clave nunca se escribe en el código ni en los datos.
+
+## Títulos en español
+
+`traducir.py` traduce los títulos en GitHub Actions con [MADLAD-400](https://huggingface.co/google/madlad400-3b-mt), un modelo abierto de Google (Apache 2.0), sin claves ni coste. Solo traduce lo nuevo, hasta 10 minutos por pasada y empezando por lo más viral. Si no confía en una traducción, deja el título original. Con `--ver` muestra cada traducción y su confianza.

@@ -51,6 +51,7 @@
     <div class="selects" id="filtrosV">
       <button id="azar" class="btn fuerte">Sorpréndeme</button>
       <button id="guard" class="btn" aria-pressed="false">Guardados</button>
+      <button id="trad" class="btn" aria-pressed="true" hidden>Títulos en español</button>
       <button id="copiarLista" class="btn" hidden>Copiar lista</button>
       <label>País <select id="pais"></select></label>
       <label>Idioma <select id="idioma"><option value="">Todos</option><option value="es">Español</option></select></label>
@@ -72,6 +73,9 @@
 
 <footer>
   <p class="contacto">¿Tienes un vídeo, un canal que recomendar o una propuesta? Escribe a <a href="mailto:trotaclips@gmail.com">trotaclips@gmail.com</a></p>
+  <details><summary>Cómo se traducen los títulos</summary>
+    <p>Los traduce una IA abierta y gratuita, MADLAD-400 de Google, cada vez que se actualiza la web. Puede equivocarse, sobre todo con bromas, nombres y juegos de palabras: el título original aparece al abrir cada vídeo. Lo que se dice en el vídeo no se traduce aquí; si tiene subtítulos en español, el reproductor intenta mostrarlos.</p>
+  </details>
   <details><summary>Cómo se mide lo viral</summary>
     <p>Cada vídeo se puntúa por su ritmo (visitas por hora) y por cuánto supera la mediana de su propio canal, y pierde fuerza con los días. Con una sola lectura, el ritmo es la media desde que se publicó; a partir de la segunda, es el crecimiento real entre lecturas. YouTube cuenta visitas; Bluesky, me gusta y veces compartido, así que cada red se ordena por separado antes de mezclarlas.</p>
     <p>YouTube se sigue a través de <span id="nCan"></span> canales elegidos, no de toda la plataforma. El país y el continente son los del canal, o los de la cultura que trata, no siempre los del suceso. Unos pocos canales no pueden representar a toda una cultura: son una puerta de entrada. El tema se deduce del título y puede fallar. Bluesky solo aparece en Noticias y Animales.</p>
@@ -81,7 +85,7 @@
 
 <dialog id="visor" aria-labelledby="vT">
   <div class="v-marco" id="vM"></div>
-  <div class="v-info"><div class="v-txt"><h2 id="vT"></h2><p id="vD"></p></div>
+  <div class="v-info"><div class="v-txt"><h2 id="vT"></h2><p id="vO" hidden></p><p id="vD"></p></div>
     <div class="v-bot"><button class="btn" id="vA">Anterior</button><button class="btn fuerte" id="vS">Siguiente</button><button class="btn" id="vG" aria-pressed="false">Guardar</button><button class="btn" id="vP">Compartir</button><button class="btn" id="vC">Copiar ficha</button><a class="btn" id="vU" target="_blank" rel="noopener">Abrir original</a><button class="btn" id="vX">Cerrar</button></div></div>
 </dialog>
 <script src="app.js"></script>

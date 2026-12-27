@@ -14,7 +14,7 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
@@ -27,6 +27,7 @@ jobs:
           mkdir -p web/data
           curl -fsS "${{ steps.conf.outputs.base_url }}/data/videos.json" -o web/data/videos.json || rm -f web/data/videos.json
           curl -fsS "${{ steps.conf.outputs.base_url }}/data/populares.json" -o web/data/populares.json || rm -f web/data/populares.json
+          curl -fsS "${{ steps.conf.outputs.base_url }}/data/traducciones.json" -o web/data/traducciones.json || rm -f web/data/traducciones.json
       - name: Recolectar
         shell: pwsh
         run: ./recolectar.ps1
@@ -35,6 +36,32 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: ./populares.ps1
+      # Traductor abierto MADLAD-400 (Apache 2.0). Si algo falla, la web se publica igual, con las traducciones que ya había.
+      - uses: actions/setup-python@v5
+        continue-on-error: true
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        id: modelo
+        continue-on-error: true
+        with: { path: modelo, key: madlad400-3b-ct2-c32ad0cf }
+      - name: Descargar el modelo de traducción
+        if: steps.modelo.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          mkdir -p modelo
+          for f in config.json model.bin sentencepiece.model shared_vocabulary.json; do
+            curl -fsSL --retry 3 "https://huggingface.co/santhosh/madlad400-3b-ct2/resolve/c32ad0cf118807ea6258d14be137547155842723/$f" -o "modelo/$f"
+          done
+          echo "f3c87256a2c888100c179d7dcd7f41df17c767469546c59d32c7dde86c740a6b  modelo/model.bin" | sha256sum -c || { rm -rf modelo; exit 1; }
+      - name: Traducir títulos al español
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 14
+        run: |
+          pip install -q ctranslate2==4.9.5 sentencepiece==0.2.3 py3langid==0.4.0
+          python traducir.py modelo 10 | tee traduccion.txt
+          echo "::notice title=traductor::$(tr '\n' ' ' < traduccion.txt)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
