@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const TEMAS = { '': 'Todo', conflicto: 'Conflictos', politica: 'Política', economia: 'Economía', desastre: 'Desastres', sucesos: 'Sucesos', ciencia: 'Ciencia y salud', deporte: 'Deporte', otros: 'Otros' };
-const SECCIONES = { '': 'Portada', comentar: 'Para comentar', continentes: 'Continentes', culturas: 'Culturas', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
+const SECCIONES = { '': 'Portada', redes: 'TikTok y más', comentar: 'Para comentar', continentes: 'Continentes', culturas: 'Culturas', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
 const TIPOS = { '': 'Todo', comida: 'Comida', musica: 'Música', viajes: 'Viajes', tradiciones: 'Tradiciones' };
 const CONTINENTES = {
   latam: ['América Latina', 'AR BO BR CL CO EC MX PE VE'], norte: ['Norteamérica', 'CA US'], europa: ['Europa', 'DE ES EU FR GB IT UA'],
@@ -10,6 +10,19 @@ const CONTINENTES = {
 const continenteDe = {};
 for (const [k, [, ps]] of Object.entries(CONTINENTES)) for (const p of ps.split(' ')) continenteDe[p] = k;
 const POR_CONTINENTE = 4;
+/* TikTok, Instagram y Facebook no ofrecen un listado abierto de virales: se muestran sus recuadros oficiales de perfil. */
+const REDES = {
+  tiktok: ['TikTok', u => `https://www.tiktok.com/embed/@${u}`, u => `https://www.tiktok.com/@${u}`, {
+    'khaby.lame': 'Khaby Lame', mrbeast: 'MrBeast', tiktok: 'TikTok', bellapoarch: 'Bella Poarch', zachking: 'Zach King', 'kimberly.loaiza': 'Kimberly Loaiza',
+    bts_official_bighit: 'BTS', willsmith: 'Will Smith', cznburak: 'CZN Burak', espn: 'ESPN', 'bayashi.tiktok': 'Bayashi', noelgoescrazy: 'Noel Goes Crazy',
+    gordonramsayofficial: 'Gordon Ramsay', redbull: 'Red Bull', dudeperfect: 'Dude Perfect', luisitocomunica: 'Luisito Comunica', ladbible: 'LADbible',
+    natgeo: 'National Geographic', masakakidsafricana: 'Masaka Kids Africana', thedodo: 'The Dodo' }],
+  instagram: ['Instagram', u => `https://www.instagram.com/${u}/embed/`, u => `https://www.instagram.com/${u}/`, {
+    natgeo: 'National Geographic', nasa: 'NASA', mrbeast: 'MrBeast', '9gag': '9GAG', cznburak: 'CZN Burak', luisitocomunica: 'Luisito Comunica', zachking: 'Zach King',
+    thedodo: 'The Dodo', 'bts.bighitofficial': 'BTS', fifaworldcup: 'FIFA World Cup', redbull: 'Red Bull', bbcearth: 'BBC Earth', dudeperfect: 'Dude Perfect', tasty: 'Tasty' }],
+  facebook: ['Facebook', u => `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent('https://www.facebook.com/' + u)}&tabs=timeline&width=300&height=464&small_header=true`, u => `https://www.facebook.com/${u}`, {
+    natgeo: 'National Geographic', NASA: 'NASA', '9gag': '9GAG', redbull: 'Red Bull', buzzfeedtasty: 'Tasty' }],
+};
 const PAGINA = 47;
 const nombrePais = new Intl.DisplayNames(['es'], { type: 'region' });
 const lugar = c => c === 'EU' ? 'Europa' : nombrePais.of(c);
@@ -103,7 +116,27 @@ function tarjeta(v, i, igual) {
   return a;
 }
 
+let perfilesDe = null;
+function pintarPerfiles() {
+  const ver = F.sec === 'redes', k = F.red in REDES ? F.red : 'tiktok';
+  $('perfiles').hidden = $('avisoRedes').hidden = $('redesBot').hidden = !ver;
+  $('muro').hidden = $('filtrosV').hidden = $('cuenta').parentElement.hidden = ver;
+  if (!ver) { $('perfiles').replaceChildren(); perfilesDe = null; return; }   // al salir se detiene lo que esté sonando
+  for (const b of $('redesBot').children) b.setAttribute('aria-pressed', b.dataset.r === k);
+  const q = F.q.trim().toLowerCase(), clave = k + '|' + q;
+  if (clave === perfilesDe) return;
+  perfilesDe = clave;
+  const [red, marco, enlace, gente] = REDES[k];
+  const fichas = Object.entries(gente).filter(([u, n]) => !q || (u + ' ' + n).toLowerCase().includes(q)).map(([u, n]) => {
+    const a = el('article', 'perfil ' + k), f = el('iframe'), e = el('a', '', n);
+    f.loading = 'lazy'; f.title = `${n} en ${red}`; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.src = marco(u);
+    e.href = enlace(u); e.target = '_blank'; e.rel = 'noopener'; const h = el('h3'); h.append(e); a.append(h, f); return a;
+  });
+  $('perfiles').replaceChildren(...(fichas.length ? fichas : [el('p', 'vacio', 'Ningún creador con ese nombre en esta red.')]));
+}
+
 function pintar(reiniciar = true) {
+  if (F.sec !== 'redes' && F.red in REDES) F.red = '';
   if (reiniciar) cuantos = PAGINA;
   const act = Object.entries(F).filter(([k, v]) => v && !(k === 'orden' && v === 'viral'));
   history.replaceState(null, '', act.length ? '#' + new URLSearchParams(act) : location.pathname);
@@ -124,7 +157,7 @@ function pintar(reiniciar = true) {
   $('cuenta').textContent = `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`;
   for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).value = k === 'dias' ? diasActivos() : F[k];
   for (const b of $('secs').children) b.setAttribute('aria-pressed', b.dataset.s === F.sec);
-  document.body.dataset.sec = F.sec || 'portada';
+  document.body.dataset.sec = F.sec || 'portada'; pintarPerfiles(); if (F.sec === 'redes') $('mas').hidden = true;
   $('conts').hidden = !['continentes', 'culturas'].includes(F.sec); $('tipos').hidden = F.sec !== 'culturas';
   for (const b of $('conts').children) b.setAttribute('aria-pressed', b.dataset.c === F.cont);
   for (const b of $('tipos').children) b.setAttribute('aria-pressed', b.dataset.t === F.tipo);
@@ -224,8 +257,9 @@ let espera; $('q').oninput = e => { clearTimeout(espera); espera = setTimeout(()
 $('guard').onclick = () => { F.guard = F.guard ? '' : '1'; pintar(); };
 for (const [t, n] of Object.entries(TEMAS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tema = t; pintar(); }; $('temas').append(b); }
 
-for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', tipo: '', cont: '', pais: '', dias: '', q: '', guard: '' }); pintar(); }; $('secs').append(b); }
+for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', tipo: '', cont: '', pais: '', dias: '', q: '', guard: '' }); if (s === 'redes') F.red = ''; pintar(); }; $('secs').append(b); }
 for (const [c, n] of [['', 'Todo el mundo'], ...Object.entries(CONTINENTES).map(([k, x]) => [k, x[0]])]) { const b = el('button', '', n); b.dataset.c = c; b.onclick = () => { F.cont = c; pintar(); }; $('conts').append(b); }
+for (const [r, x] of Object.entries(REDES)) { const b = el('button', '', x[0]); b.dataset.r = r; b.onclick = () => { F.red = r; pintar(); }; $('redesBot').append(b); }
 for (const [t, n] of Object.entries(TIPOS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tipo = t; pintar(); }; $('tipos').append(b); }
 $('azar').onclick = () => abrir(Math.floor(Math.random() * lista.length));
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trotaclips: vídeos virales del mundo</title>
-<meta name="description" content="Los vídeos que más rápido crecen en YouTube y Bluesky, por continentes, culturas y temas.">
+<meta name="description" content="Los vídeos que más rápido crecen en YouTube y Bluesky, por continentes, culturas y temas, y lo último de TikTok, Instagram y Facebook.">
 <meta name="theme-color" content="#ffd60a">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,10 +41,11 @@
   <section class="repite" id="repite" hidden aria-labelledby="repT"><h2 id="repT">Lo que se repite</h2><div id="repB"></div></section>
 
   <section class="filtros" aria-label="Filtros">
+    <div class="chips" id="redesBot" role="group" aria-label="Red social" hidden></div>
     <div class="chips" id="conts" role="group" aria-label="Continente" hidden></div>
     <div class="chips" id="tipos" role="group" aria-label="Tipo de cultura" hidden></div>
     <div class="chips" id="temas" role="group" aria-label="Tema"></div>
-    <div class="selects">
+    <div class="selects" id="filtrosV">
       <button id="azar" class="btn fuerte">Sorpréndeme</button>
       <button id="guard" class="btn" aria-pressed="false">Guardados</button>
       <button id="copiarLista" class="btn" hidden>Copiar lista</button>
@@ -59,6 +60,8 @@
   <div class="aviso" id="aviso" hidden><p>Humor, animales, culturas, curiosidades y hazañas con tirón para reaccionar. Pulsa <b>Guardar</b> en los que te gusten y, en <b>Guardados</b>, copia la lista con enlaces y créditos para tu guion.</p>
     <p>Los derechos son de cada canal. Citar el origen no equivale a tener permiso: comenta de verdad, usa fragmentos cortos y pide autorización si vas a mostrarlo entero.</p></div>
   <p class="cuenta"><span id="cuenta" aria-live="polite"></span> <button id="verBloq" hidden></button></p>
+  <p class="aviso-redes" id="avisoRedes" hidden>Lo último de algunos de los creadores y páginas más seguidos, en los recuadros oficiales de cada red. TikTok muestra las visitas de cada vídeo. Estas redes no publican una lista abierta de virales, así que aquí no hay clasificación. Al abrir esta sección, cada red puede usar sus propias cookies.</p>
+  <div class="perfiles" id="perfiles" hidden></div>
   <div class="muro" id="muro"></div>
   <button class="btn mas" id="mas" hidden>Mostrar más</button>
 </main>

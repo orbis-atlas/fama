@@ -19,3 +19,7 @@ GitHub detiene las tareas programadas de los repositorios públicos tras 60 día
 - YouTube no se rastrea entero: solo los canales de la lista, que dan sus 15 vídeos más recientes por lectura.
 - TikTok, Instagram y X no están: no tienen una vía abierta y gratuita para esto.
 - El tema se deduce de palabras del título y el país es el del canal.
+
+## TikTok, Instagram y Facebook
+
+La sección «TikTok y más» incrusta los recuadros oficiales de perfil de cada red. No hay clasificación por viralidad porque esas redes no la ofrecen en abierto. Los perfiles se eligen en `REDES`, dentro de `web/app.js`.
