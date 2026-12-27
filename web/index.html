@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAMA — Vídeos virales del mundo</title>
+<meta name="description" content="Los vídeos que más rápido crecen en canales de noticias de todo el mundo y en Bluesky, por país y por tema.">
+<meta name="theme-color" content="#060a0e">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fama.css">
+</head>
+<body>
+<header class="hud">
+  <a class="marca" href="./" aria-label="FAMA, volver al inicio">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="20" cy="20" r="17" stroke-width="1.2"/><circle cx="20" cy="20" r="10.500" opacity=".6"/><path d="M17 15l8 5-8 5z" fill="currentColor" stroke="none"/></svg>
+    <div><h1>FAMA</h1><p>VÍDEOS VIRALES DEL MUNDO</p></div>
+  </a>
+  <label class="busca"><span class="sr">Buscar</span>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+    <input id="q" type="search" placeholder="Buscar en títulos y canales" autocomplete="off">
+  </label>
+  <div class="estado"><span id="hace"></span><button id="act" class="btn" hidden>Actualizar</button></div>
+</header>
+
+<main>
+  <section class="repite" id="repite" hidden aria-labelledby="repT"><h2 id="repT">Lo que se repite</h2><div id="repB"></div></section>
+
+  <section class="filtros" aria-label="Filtros">
+    <div class="temas" id="temas" role="group" aria-label="Tema"></div>
+    <div class="selects">
+      <label>País <select id="pais"></select></label>
+      <label>Idioma <select id="idioma"><option value="">Todos</option><option value="es">Español</option></select></label>
+      <label>Red <select id="red"><option value="">Todas</option><option value="youtube">YouTube</option><option value="bluesky">Bluesky</option></select></label>
+      <label>Publicado <select id="dias"><option value="1">Últimas 24 h</option><option value="3">Últimos 3 días</option><option value="7">Últimos 7 días</option></select></label>
+      <label>Orden <select id="orden"><option value="viral">Más viral</option><option value="ritmo">Crece más rápido</option><option value="mult">Supera lo normal</option><option value="n">Más visto</option><option value="t">Más reciente</option></select></label>
+      <button id="guard" class="btn" aria-pressed="false">Guardados</button>
+    </div>
+  </section>
+
+  <p class="cuenta" id="cuenta" aria-live="polite"></p>
+  <div class="muro" id="muro"></div>
+  <button class="btn mas" id="mas" hidden>Mostrar más</button>
+</main>
+
+<footer>
+  <details><summary>Cómo se mide lo viral</summary>
+    <p>Cada vídeo se puntúa por su ritmo (visitas por hora) y por cuánto supera la mediana de su propio canal, y pierde fuerza con los días. Con una sola lectura, el ritmo es la media desde que se publicó; a partir de la segunda, es el crecimiento real entre lecturas. YouTube cuenta visitas; Bluesky, me gusta y veces compartido, así que cada red se ordena por separado antes de mezclarlas.</p>
+    <p>YouTube se sigue a través de <span id="nCan"></span> canales de noticias, no de toda la plataforma. El país es el del canal, no siempre el del suceso. El tema se deduce de palabras del título y puede fallar.</p>
+  </details>
+</footer>
+
+<dialog id="visor" aria-labelledby="vT">
+  <div class="v-marco" id="vM"></div>
+  <div class="v-info"><div class="v-txt"><h2 id="vT"></h2><p id="vD"></p></div>
+    <div class="v-bot"><button class="btn" id="vA">Anterior</button><button class="btn" id="vS">Siguiente</button><button class="btn" id="vG" aria-pressed="false">Guardar</button><a class="btn" id="vU" target="_blank" rel="noopener">Abrir original</a><button class="btn" id="vX">Cerrar</button></div></div>
+</dialog>
+<script src="fama.js"></script>
+</body>
+</html>

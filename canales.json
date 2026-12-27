@@ -1,0 +1,427 @@
+[
+  {
+    "pais": "AE",
+    "id": "UCahpxixMCwoANAftn6IxkTg",
+    "nombre": "AlArabiya العربية"
+  },
+  {
+    "pais": "AR",
+    "id": "UCFgk2Q2mVO1BklRQhSv6p0w",
+    "nombre": "C5N"
+  },
+  {
+    "pais": "AR",
+    "id": "UCvsU0EGXN7Su7MfNqcTGNHg",
+    "nombre": "Infobae"
+  },
+  {
+    "pais": "AR",
+    "id": "UCba3hpU7EFBSk817y9qZkiA",
+    "nombre": "LA NACION"
+  },
+  {
+    "pais": "AR",
+    "id": "UCj6PcyLvpnIRT_2W_mwa9Aw",
+    "nombre": "Todo Noticias"
+  },
+  {
+    "pais": "AU",
+    "id": "UC5T7D-Dh1eDGtsAFCuwv_Sw",
+    "nombre": "7NEWS Australia"
+  },
+  {
+    "pais": "AU",
+    "id": "UCVgO39Bk5sMo66-6o6Spn6Q",
+    "nombre": "ABC News (Australia)"
+  },
+  {
+    "pais": "BR",
+    "id": "UCoa-D_VfMkFrCYodrOC9-mA",
+    "nombre": "Band Jornalismo"
+  },
+  {
+    "pais": "BR",
+    "id": "UCvdwhh_fDyWccR42-rReZLw",
+    "nombre": "CNN Brasil"
+  },
+  {
+    "pais": "BR",
+    "id": "UCVFbXI6Gu8U2f9Gjtxw4A-Q",
+    "nombre": "UOL"
+  },
+  {
+    "pais": "CA",
+    "id": "UCuFFtHWoLl5fauMMD5Ww2jA",
+    "nombre": "CBC News"
+  },
+  {
+    "pais": "CA",
+    "id": "UChLtXXpo4Ge1ReTEboVvTDg",
+    "nombre": "Global News"
+  },
+  {
+    "pais": "CL",
+    "id": "UCTXNz3gjAypWp3EhlIATEJQ",
+    "nombre": "24 Horas TVN"
+  },
+  {
+    "pais": "CL",
+    "id": "UCuvM3c8rmdApmk-g22shZ7w",
+    "nombre": "Bio Bio"
+  },
+  {
+    "pais": "CL",
+    "id": "UCRsUoZYC1ULUspipMRnMhwg",
+    "nombre": "CHV Noticias"
+  },
+  {
+    "pais": "CL",
+    "id": "UCpOAcjJNAp0Y0fhznRrXIJQ",
+    "nombre": "CNN Chile"
+  },
+  {
+    "pais": "CL",
+    "id": "UCkccyEbqhhM3uKOI6Shm-4Q",
+    "nombre": "Meganoticias"
+  },
+  {
+    "pais": "CL",
+    "id": "UCsRnhjcUCR78Q3Ud6OXCTNg",
+    "nombre": "Teletrece"
+  },
+  {
+    "pais": "CN",
+    "id": "UCgrNz-aDmcr2uuto8_DL2jg",
+    "nombre": "CGTN"
+  },
+  {
+    "pais": "CN",
+    "id": "UC4SUWizzKc1tptprBkWjX2Q",
+    "nombre": "South China Morning Post"
+  },
+  {
+    "pais": "CO",
+    "id": "UCe5-b0fCK3eQCpwS6MT0aNw",
+    "nombre": "EL TIEMPO"
+  },
+  {
+    "pais": "CO",
+    "id": "UC2Xq2PK-got3Rtz9ZJ32hLQ",
+    "nombre": "Noticias Caracol"
+  },
+  {
+    "pais": "CO",
+    "id": "UCnr6pbeXJmkNQJ9PSYle7QQ",
+    "nombre": "Noticias RCN"
+  },
+  {
+    "pais": "CO",
+    "id": "UCEJs1fTF3KszRJGxJY14VrA",
+    "nombre": "NTN24"
+  },
+  {
+    "pais": "DE",
+    "id": "UCT4Jg8h03dD0iN3Pb5L0PMA",
+    "nombre": "DW Español"
+  },
+  {
+    "pais": "DE",
+    "id": "UCknLrEdhRCp1aegoMqRaCZg",
+    "nombre": "DW News"
+  },
+  {
+    "pais": "DE",
+    "id": "UC5NOEUbkLheQcaaRldYW5GA",
+    "nombre": "tagesschau"
+  },
+  {
+    "pais": "EG",
+    "id": "UCktyejXTxWaKfrgp1Oq7CMQ",
+    "nombre": "AlQahera News -  القاهرة الإخبارية"
+  },
+  {
+    "pais": "ES",
+    "id": "UC_Oni82GyYcabEr3rd-eJkg",
+    "nombre": "Antena 3 Noticias"
+  },
+  {
+    "pais": "ES",
+    "id": "UCnsvJeZO4RigQ898WdDNoBw",
+    "nombre": "EL PAÍS"
+  },
+  {
+    "pais": "ES",
+    "id": "UCh_chnQ7OJPQ8mZ7vbXFpIQ",
+    "nombre": "Europa Press"
+  },
+  {
+    "pais": "ES",
+    "id": "UCCJs5mITIqxqJGeFjt9N1Mg",
+    "nombre": "laSexta Noticias"
+  },
+  {
+    "pais": "ES",
+    "id": "UC7QZIf0dta-XPXsp9Hv4dTw",
+    "nombre": "RTVE Noticias"
+  },
+  {
+    "pais": "FR",
+    "id": "UCXwDLMDV86ldKoFVc_g8P0g",
+    "nombre": "BFMTV"
+  },
+  {
+    "pais": "FR",
+    "id": "UCSrZ3UV4jOidv8ppoVuvW9Q",
+    "nombre": "euronews"
+  },
+  {
+    "pais": "FR",
+    "id": "UCCCPCZNChQdGa9EkATeye4g",
+    "nombre": "FRANCE 24"
+  },
+  {
+    "pais": "FR",
+    "id": "UCUdOoVWuWmgo1wByzcsyKDQ",
+    "nombre": "FRANCE 24 Español"
+  },
+  {
+    "pais": "FR",
+    "id": "UCYpRDnhk5H8h16jpS84uqsA",
+    "nombre": "Le Monde"
+  },
+  {
+    "pais": "GB",
+    "id": "UC16niRr50-MSBwiO3YDb3RA",
+    "nombre": "BBC News"
+  },
+  {
+    "pais": "GB",
+    "id": "UCUBIrDsIVzRpKsClMlSlTpQ",
+    "nombre": "BBC News Mundo"
+  },
+  {
+    "pais": "GB",
+    "id": "UCTrQ7HXWRRxr7OsOtodr2_w",
+    "nombre": "Channel 4 News"
+  },
+  {
+    "pais": "GB",
+    "id": "UCIRYBXDze5krPDzAEOxFGVA",
+    "nombre": "Guardian News"
+  },
+  {
+    "pais": "GB",
+    "id": "UChqUTb7kYRX8-EiaN3XFrSQ",
+    "nombre": "Reuters"
+  },
+  {
+    "pais": "GB",
+    "id": "UCoMdktPbSTixAyNGwb-UYkQ",
+    "nombre": "Sky News"
+  },
+  {
+    "pais": "ID",
+    "id": "UC5BMIWZe9isJXLZZWPWvBlg",
+    "nombre": "KOMPASTV"
+  },
+  {
+    "pais": "IL",
+    "id": "UCvHDpsWKADrDia0c99X37vg",
+    "nombre": "i24NEWS English"
+  },
+  {
+    "pais": "IL",
+    "id": "UCKM3VQFIITaRegPDkLlLeKA",
+    "nombre": "The Times of Israel"
+  },
+  {
+    "pais": "IN",
+    "id": "UCt4t-jeY85JegMlZ-E5UWtA",
+    "nombre": "Aaj Tak"
+  },
+  {
+    "pais": "IN",
+    "id": "UCYPvAwZP8pZhSMW8qs7cVCw",
+    "nombre": "India Today"
+  },
+  {
+    "pais": "IN",
+    "id": "UCZFMm1mMw0F81Z37aaEzTUA",
+    "nombre": "NDTV"
+  },
+  {
+    "pais": "IN",
+    "id": "UC_gUM8rL-Lrg6O3adPW9K1g",
+    "nombre": "WION"
+  },
+  {
+    "pais": "IT",
+    "id": "UCz6E3lF72mb6uoJ-mOlNo2A",
+    "nombre": "Sky tg24"
+  },
+  {
+    "pais": "JP",
+    "id": "UCGCZAYq5Xxojl_tSXcVJhiQ",
+    "nombre": "ANNnewsCH"
+  },
+  {
+    "pais": "JP",
+    "id": "UCSPEjw8F2nQDtmUKPFNF7_A",
+    "nombre": "NHK WORLD-JAPAN"
+  },
+  {
+    "pais": "KE",
+    "id": "UChBQgieUidXV1CmDxSdRm3g",
+    "nombre": "Citizen TV Kenya"
+  },
+  {
+    "pais": "KR",
+    "id": "UCzznO4xSV8BKnUBPyswtCUw",
+    "nombre": "Arirang News"
+  },
+  {
+    "pais": "KR",
+    "id": "UChlgI3UHCOnwUGzWzbJ3H5w",
+    "nombre": "YTN"
+  },
+  {
+    "pais": "MX",
+    "id": "UC2SEk1w7DgoHs_G3w1biz-w",
+    "nombre": "El Universal"
+  },
+  {
+    "pais": "MX",
+    "id": "UCcHtke0raf8vNYLM1Hbq3Jw",
+    "nombre": "Imagen Noticias"
+  },
+  {
+    "pais": "MX",
+    "id": "UCFxHplbcoJK9m70c4VyTIxg",
+    "nombre": "Milenio"
+  },
+  {
+    "pais": "MX",
+    "id": "UCUsm-fannqOY02PNN67C0KA",
+    "nombre": "NMás"
+  },
+  {
+    "pais": "NG",
+    "id": "UCEXGDNclvmg6RW0vipJYsTQ",
+    "nombre": "Channels Television"
+  },
+  {
+    "pais": "PE",
+    "id": "UCpSJ5fGhmAME9Kx2D3ZvN3Q",
+    "nombre": "Latina Noticias"
+  },
+  {
+    "pais": "PE",
+    "id": "UC5j8-2FT0ZMMBkmK72R4aeA",
+    "nombre": "RPP Noticias"
+  },
+  {
+    "pais": "PH",
+    "id": "UCE2606prvXQc_noEqKxVJXA",
+    "nombre": "ABS-CBN News"
+  },
+  {
+    "pais": "PK",
+    "id": "UC_vt34wimdCzdkrzVejwX9g",
+    "nombre": "Geo News"
+  },
+  {
+    "pais": "QA",
+    "id": "UCNye-wNBqNL5ZzHSJj3l8Bg",
+    "nombre": "Al Jazeera English"
+  },
+  {
+    "pais": "QA",
+    "id": "UCfiwzLy-8yKzIbsmZTzxDgw",
+    "nombre": "AlJazeera Arabic  قناة الجزيرة"
+  },
+  {
+    "pais": "SG",
+    "id": "UC83jt4dlz1Gjl58fzQrrKZg",
+    "nombre": "CNA"
+  },
+  {
+    "pais": "TR",
+    "id": "UC7fWeaHhqgM4Ry-RMpM2YYw",
+    "nombre": "TRT World"
+  },
+  {
+    "pais": "TW",
+    "id": "UCCJBSLNtozkO-NqjpPZujiQ",
+    "nombre": "TaiwanPlus News"
+  },
+  {
+    "pais": "UA",
+    "id": "UCGAC5yzlYgjKoJABDZ7zEyw",
+    "nombre": "Kyiv Independent"
+  },
+  {
+    "pais": "UA",
+    "id": "UCX-xHRN9CnoXto5gcPskANA",
+    "nombre": "UNITED24"
+  },
+  {
+    "pais": "US",
+    "id": "UCBi2mrWuNuyYy4gbM6fU18Q",
+    "nombre": "ABC News"
+  },
+  {
+    "pais": "US",
+    "id": "UC52X5wxOL_s5yw0dQk7NtgA",
+    "nombre": "Associated Press"
+  },
+  {
+    "pais": "US",
+    "id": "UC8p1vwvWtl6T73JiExfWs1g",
+    "nombre": "CBS News"
+  },
+  {
+    "pais": "US",
+    "id": "UCupvZG-5ko_eiXAupbDfxWw",
+    "nombre": "CNN"
+  },
+  {
+    "pais": "US",
+    "id": "UC_lEiu6917IJz03TnntWUaQ",
+    "nombre": "CNN en Español"
+  },
+  {
+    "pais": "US",
+    "id": "UCXIJgqnII2ZOINSWNOGFThA",
+    "nombre": "Fox News"
+  },
+  {
+    "pais": "US",
+    "id": "UC32TdiIsh_5X8tKr_9rKQyA",
+    "nombre": "N+ Univision"
+  },
+  {
+    "pais": "US",
+    "id": "UCeY0bbntWzzVIaj2z3QigXg",
+    "nombre": "NBC News"
+  },
+  {
+    "pais": "US",
+    "id": "UCRwA1NUcUnwsly35ikGhp0A",
+    "nombre": "Noticias Telemundo"
+  },
+  {
+    "pais": "VE",
+    "id": "UCVFiIRuxJ2GmJLUkHmlmj4w",
+    "nombre": "VPItv"
+  },
+  {
+    "pais": "ZA",
+    "id": "UCI3RT5PGmdi1KVp9FG_CneA",
+    "nombre": "eNCA"
+  },
+  {
+    "pais": "ZA",
+    "id": "UC8yH-uI81UUtEMDsowQyx1g",
+    "nombre": "SABC News"
+  }
+]

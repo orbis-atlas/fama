@@ -1,0 +1,36 @@
+name: Actualizar y publicar FAMA
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: conf
+      - name: Recuperar los datos publicados (para medir el crecimiento)
+        run: |
+          mkdir -p web/data
+          curl -fsS "${{ steps.conf.outputs.base_url }}/data/videos.json" -o web/data/videos.json || rm -f web/data/videos.json
+      - name: Recolectar
+        shell: pwsh
+        run: ./recolectar.ps1
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - uses: actions/deploy-pages@v4
+        id: pages

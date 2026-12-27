@@ -1,0 +1,21 @@
+# FAMA: vídeos virales del mundo
+
+Muro con los vídeos que más rápido crecen en canales de noticias de YouTube y en Bluesky. Sin claves ni coste.
+
+## Usarlo en este equipo
+Doble clic en `Abrir FAMA.cmd` (necesita PowerShell 7). Los datos se renuevan cada 30 minutos mientras la ventana siga abierta.
+
+## Añadir o quitar canales
+Edita `canales.json`: país (dos letras), identificador del canal (empieza por `UC`) y nombre.
+
+## Publicarlo gratis en GitHub Pages
+1. Sube esta carpeta como raíz de un repositorio, en la rama `main`.
+2. En Settings > Pages, elige **GitHub Actions** como origen.
+3. `.github/workflows/publicar.yml` recolecta y publica cada hora.
+
+GitHub detiene las tareas programadas de los repositorios públicos tras 60 días sin cambios; se reactivan en la pestaña Actions.
+
+## Límites
+- YouTube no se rastrea entero: solo los canales de la lista, que dan sus 15 vídeos más recientes por lectura.
+- TikTok, Instagram y X no están: no tienen una vía abierta y gratuita para esto.
+- El tema se deduce de palabras del título y el país es el del canal.
