@@ -1,12 +1,12 @@
-# FAMA: vídeos virales del mundo
+# Trotaclips: vídeos virales del mundo
 
-Muro con los vídeos que más rápido crecen en YouTube y Bluesky, en cinco secciones: Noticias, Curiosos, Divertidos, Animales e Increíbles. «Para comentar» reúne de todas menos Noticias los que mejor sirven para vídeos de reacción. Sin claves ni coste.
+Muro con los vídeos que más rápido crecen en YouTube y Bluesky, en secciones: Culturas, Noticias, Curiosos, Divertidos, Animales e Increíbles. «Para comentar» reúne de todas menos Noticias los que mejor sirven para vídeos de reacción. Sin claves ni coste.
 
 ## Usarlo en este equipo
-Doble clic en `Abrir FAMA.cmd` (necesita PowerShell 7). Los datos se renuevan cada 30 minutos mientras la ventana siga abierta.
+Doble clic en `Abrir Trotaclips.cmd` (necesita PowerShell 7). Los datos se renuevan cada 30 minutos mientras la ventana siga abierta.
 
 ## Añadir o quitar canales
-Edita `canales.json`: sección (`noticias`, `curiosos`, `divertidos`, `animales` o `increibles`), idioma (`es` si es en español), país (dos letras), identificador del canal (empieza por `UC`) y nombre.
+Edita `canales.json`: sección (`noticias`, `culturas`, `curiosos`, `divertidos`, `animales` o `increibles`), tipo (solo en `culturas`: `comida`, `musica`, `viajes` o `tradiciones`), idioma (`es` si es en español), país (dos letras), identificador del canal (empieza por `UC`) y nombre.
 
 ## Publicarlo gratis en GitHub Pages
 1. Sube esta carpeta como raíz de un repositorio, en la rama `main`.

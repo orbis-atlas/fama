@@ -1,16 +1,25 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const TEMAS = { '': 'Todo', conflicto: 'Conflictos', politica: 'Política', economia: 'Economía', desastre: 'Desastres', sucesos: 'Sucesos', ciencia: 'Ciencia y salud', deporte: 'Deporte', otros: 'Otros' };
-const SECCIONES = { '': 'Portada', comentar: 'Para comentar', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
+const SECCIONES = { '': 'Portada', comentar: 'Para comentar', continentes: 'Continentes', culturas: 'Culturas', noticias: 'Noticias', curiosos: 'Curiosos', divertidos: 'Divertidos', animales: 'Animales', increibles: 'Increíbles' };
+const TIPOS = { '': 'Todo', comida: 'Comida', musica: 'Música', viajes: 'Viajes', tradiciones: 'Tradiciones' };
+const CONTINENTES = {
+  latam: ['América Latina', 'AR BO BR CL CO EC MX PE VE'], norte: ['Norteamérica', 'CA US'], europa: ['Europa', 'DE ES EU FR GB IT UA'],
+  africa: ['África', 'EG GH KE NG UG ZA'], asia: ['Asia', 'AE AZ CN ID IL IN JP KR PH PK QA SG TH TR TW VN'], oceania: ['Oceanía', 'AU NZ'],
+};
+const continenteDe = {};
+for (const [k, [, ps]] of Object.entries(CONTINENTES)) for (const p of ps.split(' ')) continenteDe[p] = k;
+const POR_CONTINENTE = 4;
 const PAGINA = 47;
 const nombrePais = new Intl.DisplayNames(['es'], { type: 'region' });
+const lugar = c => c === 'EU' ? 'Europa' : nombrePais.of(c);
 const corto = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
 const sinTilde = s => s.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
 let ocultos = 0;
 let datos = null, lista = [], cuantos = PAGINA, actual = -1;
 let guardados = leerGuardados();
-const F = { sec: '', q: '', tema: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '' };
+const F = { sec: '', q: '', tema: '', tipo: '', cont: '', pais: '', idioma: '', red: '', dias: '', orden: 'viral', guard: '' };
 const DE_FABRICA = { ...F };
 function leerEnlace() {
   Object.assign(F, DE_FABRICA);
@@ -21,8 +30,8 @@ function leerEnlace() {
 }
 leerEnlace();
 /* Las noticias caducan en un día; lo demás se publica menos y aguanta una semana. */
-const diasActivos = () => F.dias || (F.sec && F.sec !== 'noticias' ? '7' : '1');
-const HISPANOS = new Set(['CL', 'AR', 'MX', 'CO', 'PE', 'VE', 'ES']);
+const diasActivos = () => F.dias || (F.sec === 'culturas' ? '30' : F.sec && F.sec !== 'noticias' ? '7' : '1');
+const HISPANOS = new Set(['CL', 'AR', 'MX', 'CO', 'PE', 'VE', 'ES', 'BO', 'EC']);
 const esEspanol = v => v.es || HISPANOS.has(v.pais) || /español|mundo|telemundo|univision/i.test(v.canal) || (v.red === 'bluesky' && /[ñ¿¡]|\b(el|los|las|una|del|con|por|para|que)\b.*\b(el|la|los|las|de|en|que|y)\b/i.test(v.titulo) && !/\b(the|and|of|não|uma|les|est|avec)\b/i.test(v.titulo));
 /* Titulares sobre todo en alfabeto no latino: siguen en el muro, pero no lo encabezan. */
 const otroAlfabeto = v => (v.titulo.match(/(?!\p{Script=Latin})\p{L}/gu) || []).length > 12;
@@ -34,7 +43,7 @@ function hace(t) {
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 2880 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
 }
 const unidad = v => v.red === 'youtube' ? 'visitas' : 'interacciones';
-const origen = v => [v.canal, v.pais && nombrePais.of(v.pais), hace(v.t)].filter(Boolean).join(' · ');
+const origen = v => [v.canal, v.pais && lugar(v.pais), hace(v.t)].filter(Boolean).join(' · ');
 
 /* Para comentar: humor, animales, curiosidades y hazañas que dan juego en una reacción. Sin noticias, que
    tienen su sección, ni títulos que hablen de víctimas. */
@@ -58,7 +67,7 @@ function repartir(vs) {
   const canal = {}, pais = {}, sec = {};
   return vs.map(v => {
     const c = canal[v.cid] = (canal[v.cid] ?? -1) + 1, p = v.pais && !F.pais ? (pais[v.pais] = (pais[v.pais] ?? -1) + 1) : 0;
-    const s = F.sec && F.sec !== 'comentar' ? 0 : sec[v.sec] = (sec[v.sec] ?? -1) + 1;      // en portada, las secciones se turnan
+    const s = F.sec && !['comentar', 'continentes'].includes(F.sec) ? 0 : sec[v.sec] = (sec[v.sec] ?? (v.sec === 'noticias' ? 5 : -1)) + 1;      // en portada, las secciones se turnan
     return [(F.sec === 'comentar' ? puntosComentar(v) : v.p) - s * 0.02 - c * 0.05 - p * 0.012 - (F.pais || !otroAlfabeto(v) ? 0 : 0.12), v];
   }).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 }
@@ -66,7 +75,7 @@ function repartir(vs) {
 function filtrar() {
   const palabras = sinTilde(F.q).split(/\s+/).filter(Boolean), desde = Date.now() / 1000 - diasActivos() * 86400;
   let vs = F.guard ? Object.values(guardados) : datos.videos.filter(v => v.t >= desde);
-  vs = vs.filter(v => (!F.sec || (F.sec === 'comentar' ? sirveParaComentar(v) : v.sec === F.sec)) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
+  vs = vs.filter(v => (!F.sec || (F.sec === 'comentar' ? sirveParaComentar(v) : F.sec === 'continentes' ? !!continenteDe[v.pais] : v.sec === F.sec)) && (!F.tipo || v.tipo === F.tipo) && (!F.cont || continenteDe[v.pais] === F.cont) && (!F.tema || v.tema === F.tema) && (!F.pais || v.pais === F.pais) && (!F.idioma || esEspanol(v)) && (!F.red || v.red === F.red));
   if (palabras.length) vs = vs.filter(v => { const s = sinTilde(v.titulo + ' ' + v.canal); return palabras.every(p => s.includes(p)); });
   if (!F.guard) { const antes = vs.length; vs = vs.filter(v => !bloqueados[v.id]); ocultos = antes - vs.length; } else ocultos = 0;
   const k = F.orden;
@@ -76,19 +85,19 @@ function filtrar() {
   return vs.sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1));
 }
 
-function tarjeta(v, i) {
-  const a = el('article', 'v' + (i === 0 ? ' gran' : ''));
+function tarjeta(v, i, igual) {
+  const a = el('article', 'v' + (i === 0 && !igual ? ' gran' : ''));
   const foto = el('div', 'foto');
   if (/^https:\/\//.test(v.img)) { const im = el('img'); im.src = v.img; im.alt = ''; im.loading = i < 8 ? 'eager' : 'lazy'; im.onerror = () => im.remove();
-    if (i === 0 && v.red === 'youtube') {   // la grande pide más resolución; si no existe, YouTube manda una de 120 px
+    if (i === 0 && !igual && v.red === 'youtube') {   // la grande pide más resolución; si no existe, YouTube manda una de 120 px
       const normal = v.img, volver = () => { im.onload = null; im.onerror = () => im.remove(); im.src = normal; };
       im.onload = () => { if (im.naturalWidth <= 120) volver(); }; im.onerror = volver; im.src = normal.replace('hqdefault', 'maxresdefault');
     }
     foto.append(im); }
-  foto.append(el('span', 'marca-red', (F.sec && F.sec !== 'comentar' ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
+  a.dataset.s = v.sec; foto.append(el('span', 'marca-red', (F.sec && !['comentar', 'continentes'].includes(F.sec) ? '' : (SECCIONES[v.sec] || 'Noticias') + ' · ') + (v.red === 'youtube' ? 'YouTube' : 'Bluesky') + (v.corto ? ' vertical' : '')));
   const h = el('h3'), b = el('button', '', v.titulo); b.onclick = () => abrir(i); h.append(b);
   const cif = el('p', 'cif'); cif.append(el('b', '', corto.format(v.n)), ` ${unidad(v)} · ${corto.format(v.ritmo)}/h`);
-  if (v.mult >= 2) cif.append(' · ', el('span', 'alto', `${corto.format(v.mult)} veces lo normal`));
+  if (v.mult >= 2) foto.append(el('span', 'alto', `${corto.format(v.mult)}× lo normal`));
   a.append(foto, h, el('p', 'de', origen(v)), cif);
   if (F.sec === 'comentar' && motivos(v).length) a.append(el('p', 'por', motivos(v).join(' · ')));
   return a;
@@ -99,13 +108,26 @@ function pintar(reiniciar = true) {
   const act = Object.entries(F).filter(([k, v]) => v && !(k === 'orden' && v === 'viral'));
   history.replaceState(null, '', act.length ? '#' + new URLSearchParams(act) : location.pathname);
   lista = filtrar();
-  const muro = $('muro'); muro.replaceChildren(...lista.slice(0, cuantos).map(tarjeta));
+  const total = lista.length, muro = $('muro'), resumen = F.sec === 'continentes' && !F.cont && !F.guard;
+  if (resumen) {                         // un puñado de cada continente, con acceso a todos
+    const grupos = Object.keys(CONTINENTES).map(k => [k, lista.filter(v => continenteDe[v.pais] === k)]).filter(g => g[1].length);
+    lista = grupos.flatMap(g => g[1].slice(0, POR_CONTINENTE)); let i = 0;
+    muro.replaceChildren(...grupos.flatMap(([k, vs]) => {
+      const cab = el('div', 'cab'), b = el('button', 'btn', `Ver ${vs.length}`); b.setAttribute('aria-label', `Ver los ${vs.length} vídeos de ${CONTINENTES[k][0]}`);
+      b.onclick = () => { F.cont = k; pintar(); scrollTo(0, 0); }; cab.append(el('h2', '', CONTINENTES[k][0]), b);
+      return [cab, ...vs.slice(0, POR_CONTINENTE).map(v => tarjeta(v, i++, true))];
+    }));
+  } else muro.replaceChildren(...lista.slice(0, cuantos).map((v, i) => tarjeta(v, i)));
   if (!lista.length) muro.append(el('p', 'vacio', F.guard && !Object.keys(guardados).length ? 'Aún no has guardado ningún vídeo. Abre uno y pulsa Guardar.' : 'Ningún vídeo cumple estos filtros. Prueba con más días u otro tema.'));
   $('verBloq').hidden = !ocultos; $('verBloq').textContent = `Mostrar ${ocultos} no ${ocultos === 1 ? 'disponible' : 'disponibles'}`;
-  $('mas').hidden = lista.length <= cuantos;
-  $('cuenta').textContent = `${lista.length} ${lista.length === 1 ? 'vídeo' : 'vídeos'}`;
+  $('mas').hidden = resumen || lista.length <= cuantos;
+  $('cuenta').textContent = `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`;
   for (const k of ['pais', 'idioma', 'red', 'dias', 'orden']) $(k).value = k === 'dias' ? diasActivos() : F[k];
   for (const b of $('secs').children) b.setAttribute('aria-pressed', b.dataset.s === F.sec);
+  document.body.dataset.sec = F.sec || 'portada';
+  $('conts').hidden = !['continentes', 'culturas'].includes(F.sec); $('tipos').hidden = F.sec !== 'culturas';
+  for (const b of $('conts').children) b.setAttribute('aria-pressed', b.dataset.c === F.cont);
+  for (const b of $('tipos').children) b.setAttribute('aria-pressed', b.dataset.t === F.tipo);
   const nada = F.sec && F.sec !== 'noticias';   // país, tema y repetidos solo tienen sentido en noticias
   $('temas').hidden = $('pais').parentElement.hidden = F.sec !== 'noticias'; $('repite').hidden = nada || !datos.repite.length;
   $('aviso').hidden = F.sec !== 'comentar'; $('copiarLista').hidden = !F.guard || !lista.length;
@@ -181,7 +203,7 @@ $('vS').onclick = () => abrir(actual + 1);
 $('vX').onclick = () => $('visor').close();
 $('vG').onclick = () => { const v = lista[actual]; if (guardados[v.id]) delete guardados[v.id]; else guardados[v.id] = v; try { localStorage.setItem('fama.guardados', JSON.stringify(guardados)); } catch {} botonGuardar(); };
 $('visor').onclick = e => { if (e.target === $('visor')) $('visor').close(); };
-$('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard || lista.some(v => bloqueados[v.id])) pintar(false); else $('muro').children[actual]?.querySelector('button')?.focus(); };
+$('visor').onclose = () => { pararHls(); $('vM').replaceChildren(); if (F.guard || lista.some(v => bloqueados[v.id])) pintar(false); else $('muro').querySelectorAll('.v')[actual]?.querySelector('button')?.focus(); };
 $('visor').onkeydown = e => { if (e.target.tagName === 'VIDEO') return; if (e.key === 'ArrowRight' && !$('vS').disabled) abrir(actual + 1); if (e.key === 'ArrowLeft' && !$('vA').disabled) abrir(actual - 1); };
 $('vC').onclick = e => copiar(e.currentTarget, ficha(lista[actual]));
 $('vP').onclick = async e => {
@@ -193,7 +215,7 @@ function abrirEnlazado() {
   const id = new URLSearchParams(location.hash.slice(1)).get('v'); if (!id || !datos) return false;
   const v = datos.videos.find(x => x.id === id) || guardados[id];
   pintar(); if (!v) return true;
-  lista = [v, ...lista.filter(x => x.id !== id)]; $('muro').replaceChildren(...lista.slice(0, cuantos).map(tarjeta)); abrir(0); return true;
+  lista = [v, ...lista.filter(x => x.id !== id)]; $('muro').replaceChildren(...lista.slice(0, cuantos).map((v, i) => tarjeta(v, i))); abrir(0); return true;
 }
 $('copiarLista').onclick = e => copiar(e.currentTarget, lista.map((v, i) => `${i + 1}. ${ficha(v)}`).join('\n\n'));
 $('mas').onclick = () => { const n = cuantos; cuantos += 48; pintar(false); $('muro').children[n]?.querySelector('button').focus(); };
@@ -202,7 +224,9 @@ let espera; $('q').oninput = e => { clearTimeout(espera); espera = setTimeout(()
 $('guard').onclick = () => { F.guard = F.guard ? '' : '1'; pintar(); };
 for (const [t, n] of Object.entries(TEMAS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tema = t; pintar(); }; $('temas').append(b); }
 
-for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', pais: '', dias: '', q: '', guard: '' }); pintar(); }; $('secs').append(b); }
+for (const [s, n] of Object.entries(SECCIONES)) { const b = el('button', '', n); b.dataset.s = s; b.onclick = () => { Object.assign(F, { sec: s, tema: '', tipo: '', cont: '', pais: '', dias: '', q: '', guard: '' }); pintar(); }; $('secs').append(b); }
+for (const [c, n] of [['', 'Todo el mundo'], ...Object.entries(CONTINENTES).map(([k, x]) => [k, x[0]])]) { const b = el('button', '', n); b.dataset.c = c; b.onclick = () => { F.cont = c; pintar(); }; $('conts').append(b); }
+for (const [t, n] of Object.entries(TIPOS)) { const b = el('button', '', n); b.dataset.t = t; b.onclick = () => { F.tipo = t; pintar(); }; $('tipos').append(b); }
 $('azar').onclick = () => abrir(Math.floor(Math.random() * lista.length));
 
 async function cargar() {
@@ -210,7 +234,7 @@ async function cargar() {
   if (!r.ok) throw new Error(r.status);
   const d = await r.json(); if (datos && d.generado === datos.generado) return false;
   datos = d;
-  const ps = [...new Set(d.videos.map(v => v.pais).filter(Boolean))].map(c => [c, nombrePais.of(c)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const ps = [...new Set(d.videos.map(v => v.pais).filter(Boolean))].map(c => [c, lugar(c)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
   $('pais').replaceChildren(new Option('Todos', ''), ...ps.map(([c, n]) => new Option(n, c)));
   $('repB').replaceChildren(...d.repite.map(x => { const b = el('button', '', x.q); b.dataset.q = x.q; b.setAttribute('aria-label', `${x.q}, en ${x.canales} canales`); b.append(el('small', '', x.canales)); b.onclick = () => { F.q = F.q === x.q ? '' : x.q; pintar(); }; return b; }));
   $('nCan').textContent = d.canales;

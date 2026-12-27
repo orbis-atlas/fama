@@ -1,4 +1,4 @@
-name: Actualizar y publicar FAMA
+name: Actualizar y publicar Trotaclips
 on:
   schedule:
     - cron: '17 * * * *'

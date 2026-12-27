@@ -1,5 +1,5 @@
 #requires -Version 7
-<# FAMA: reúne vídeos virales de YouTube (RSS público) y Bluesky (API pública). No usa claves.
+<# Trotaclips: reúne vídeos virales de YouTube (RSS público) y Bluesky (API pública). No usa claves.
    Escribe web/data/videos.json. Conserva 7 días de noticias y 30 del resto. #>
 param(
   [string]$Salida = (Join-Path $PSScriptRoot 'web/data/videos.json'),
@@ -29,7 +29,7 @@ $yt = $canales | ForEach-Object -ThrottleLimit 12 -Parallel {
       $vs = foreach ($e in @($x.feed.entry)) {
         if (-not $e.videoId) { continue }
         [pscustomobject]@{
-          id = "yt:$($e.videoId)"; red = 'youtube'; sec = $c.seccion; es = ($c.idioma -eq 'es'); titulo = [string]$e.title; canal = $c.nombre; cid = $c.id; pais = $c.pais
+          id = "yt:$($e.videoId)"; red = 'youtube'; sec = $c.seccion; tipo = $c.tipo; es = ($c.idioma -eq 'es'); titulo = [string]$e.title; canal = $c.nombre; cid = $c.id; pais = $c.pais
           t = [DateTimeOffset]::Parse($e.published, [cultureinfo]::InvariantCulture).ToUnixTimeSeconds()
           n = [long]$e.group.community.statistics.views
           corto = [string]$e.link.href -like '*/shorts/*'
@@ -157,7 +157,7 @@ $repite = @($cuenta.GetEnumerator() | Where-Object { $_.Value.canales.Count -ge 
   Sort-Object { $_.Value.canales.Count }, { $_.Value.n } -Descending | Select-Object -First 14 |
   ForEach-Object { [ordered]@{ q = (Forma $_.Value.formas); canales = $_.Value.canales.Count } })
 
-$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, sec, es, titulo, canal, cid, pais, t, n, ritmo, mult, tema, rut, corto, img, url, hls, m, nb, p)
+$lista = @($videos | Sort-Object p -Descending | Select-Object id, red, sec, tipo, es, titulo, canal, cid, pais, t, n, ritmo, mult, tema, rut, corto, img, url, hls, m, nb, p)
 $json = [ordered]@{ generado = $ahora; canales = @($canales).Count; fallos = @($fallos.canal); repite = $repite; videos = $lista } | ConvertTo-Json -Depth 5 -Compress
 $dir = Split-Path $Salida
 if (-not (Test-Path $dir)) { $null = New-Item -ItemType Directory $dir }

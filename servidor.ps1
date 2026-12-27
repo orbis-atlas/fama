@@ -1,5 +1,5 @@
 #requires -Version 7
-<# Abre FAMA en este equipo (solo localhost) y renueva los datos cada 30 minutos mientras esté abierto. #>
+<# Abre Trotaclips en este equipo (solo localhost) y renueva los datos cada 30 minutos mientras esté abierto. #>
 param([int]$Puerto = 8790, [switch]$SinNavegador)
 $web = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'web'))
 $datos = Join-Path $web 'data/videos.json'
@@ -9,11 +9,11 @@ $url = "http://localhost:$Puerto/"
 $oye = [Net.HttpListener]::new(); $oye.Prefixes.Add($url)
 try { $oye.Start() }
 catch {
-  Write-Host "El puerto $Puerto ya está en uso; puede que FAMA ya esté abierto: $url"
+  Write-Host "El puerto $Puerto ya está en uso; puede que Trotaclips ya esté abierto: $url"
   if (-not $SinNavegador) { Start-Process $url }
   exit 1
 }
-Write-Host "FAMA está en $url  (cierra esta ventana para apagarlo)"
+Write-Host "Trotaclips está en $url  (cierra esta ventana para apagarlo)"
 if (-not $SinNavegador) { Start-Process $url }
 
 $script:tarea = $null; $script:ultimo = [datetime]::MinValue
